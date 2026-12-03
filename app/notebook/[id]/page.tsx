@@ -9,6 +9,9 @@ import { Suspense } from "react";
 import { deleteEntry, updateEntry } from "../actions";
 import { createDataset } from "../dataset-actions";
 import { createPlate } from "../plate-actions";
+import { createBlot } from "../blot-actions";
+import { BlotEditor } from "@/components/blot/blot-editor";
+import { normalizeBlotData, type Blot } from "@/lib/blots";
 import { PlateEditor } from "@/components/plate-map";
 import { normalizeLayout, type Plate } from "@/lib/plates";
 import { linkProtocol, unlinkProtocol } from "@/app/protocols/actions";
@@ -36,6 +39,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
     { data: myProtocols },
     { data: eventRows },
     { data: rawPlates, error: platesError },
+    { data: rawBlots, error: blotsError },
   ] = await Promise.all([
     supabase
       .from("notebook_entries")
@@ -59,6 +63,11 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       .select("id, entry_id, name, layout")
       .eq("entry_id", id)
       .order("created_at", { ascending: true }),
+    supabase
+      .from("entry_blots")
+      .select("id, entry_id, user_id, name, data")
+      .eq("entry_id", id)
+      .order("created_at", { ascending: true }),
   ]);
 
   if (!entry) notFound();
@@ -78,10 +87,18 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
     layout: normalizeLayout(p.layout),
   }));
 
+  const blots: Blot[] = (rawBlots ?? []).map((b) => ({
+    id: b.id,
+    entry_id: b.entry_id,
+    user_id: b.user_id,
+    name: b.name,
+    data: normalizeBlotData(b.data, b.user_id),
+  }));
+
   // A friend's shared entry: read-only view.
   if (entry.user_id !== me) {
     const profiles = await getProfiles(supabase, [entry.user_id]);
-    return <SharedEntryView entry={entry} author={profiles.get(entry.user_id)} datasets={datasets} plates={plates} />;
+    return <SharedEntryView entry={entry} author={profiles.get(entry.user_id)} datasets={datasets} plates={plates} blots={blots} />;
   }
 
   const linked = (links ?? []).flatMap((l) => {
@@ -212,6 +229,31 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
         {!platesError && plates.length === 0 && (
           <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/50">
             No plate maps yet. Add one to lay out a 6- to 384-well plate.
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-4 border-t pt-8">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold">Westerns</h2>
+            <p className="text-xs text-foreground/50">
+              Plan lanes and antibodies, upload blot images, label them, and quantify bands.
+            </p>
+          </div>
+          <form action={createBlot.bind(null, entry.id)}>
+            <Button type="submit" variant="outline" size="sm">
+              + Add western
+            </Button>
+          </form>
+        </div>
+        {blotsError && <p className="text-sm text-red-500">Couldn&apos;t load westerns: {blotsError.message}</p>}
+        {blots.map((b) => (
+          <BlotEditor key={b.id} blot={b} />
+        ))}
+        {!blotsError && blots.length === 0 && (
+          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/50">
+            No westerns yet. Add one to plan a blot or upload an image.
           </p>
         )}
       </div>

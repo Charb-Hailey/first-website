@@ -1,6 +1,8 @@
 import { DatasetView } from "@/components/dataset-view";
 import { PlateView } from "@/components/plate-map";
 import type { Plate } from "@/lib/plates";
+import { BlotView } from "@/components/blot/blot-editor";
+import type { Blot } from "@/lib/blots";
 import type { Dataset } from "@/lib/datasets";
 import { profileName, type Profile } from "@/lib/profiles";
 import { Users } from "lucide-react";
@@ -33,14 +35,16 @@ export function SharedEntryView({
   author,
   datasets,
   plates,
+  blots,
 }: {
   entry: { title: string; methods: string; results: string; body: string; created_at: string; updated_at: string };
   author: Profile | undefined;
   datasets: Dataset[];
   plates: Plate[];
+  blots: Blot[];
 }) {
   const empty =
-    !entry.methods.trim() && !entry.results.trim() && !entry.body.trim() && datasets.length === 0 && plates.length === 0;
+    !entry.methods.trim() && !entry.results.trim() && !entry.body.trim() && datasets.length === 0 && plates.length === 0 && blots.length === 0;
   return (
     <>
       <SharedBanner author={author} what="entry" />
@@ -59,6 +63,14 @@ export function SharedEntryView({
           <h2 className="text-lg font-semibold">Plate maps</h2>
           {plates.map((p) => (
             <PlateView key={p.id} plate={p} />
+          ))}
+        </div>
+      )}
+      {blots.length > 0 && (
+        <div className="flex flex-col gap-4 border-t pt-6">
+          <h2 className="text-lg font-semibold">Westerns</h2>
+          {blots.map((b) => (
+            <BlotView key={b.id} blot={b} />
           ))}
         </div>
       )}

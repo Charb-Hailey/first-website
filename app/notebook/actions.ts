@@ -1,5 +1,6 @@
 "use server";
 
+import { removeBlotFiles } from "@/lib/blots-server";
 import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -65,6 +66,9 @@ export async function updateEntry(
 
 export async function deleteEntry(id: string) {
   const supabase = await requireUser();
+  // Remove this entry's western blot image files first (the database rows are removed automatically).
+  const { data: blots } = await supabase.from("entry_blots").select("data").eq("entry_id", id);
+  if (blots?.length) await removeBlotFiles(supabase, blots);
   await supabase.from("notebook_entries").delete().eq("id", id);
   revalidatePath("/notebook");
   redirect("/notebook");

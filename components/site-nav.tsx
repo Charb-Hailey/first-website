@@ -1,40 +1,43 @@
 import { AuthButton } from "@/components/auth-button";
+import { BrandMark } from "@/components/brand-mark";
 import { EnvVarWarning } from "@/components/env-var-warning";
+import { NavLinks, NavList } from "@/components/nav-links";
+import { cn } from "@/lib/utils";
 import { hasEnvVars } from "@/lib/utils";
 import Link from "next/link";
 import { Suspense } from "react";
 
-export function SiteNav() {
+/** Top bar. `overlay` lays it over the home page's cell field instead of on a solid bar. */
+export function SiteNav({ overlay = false }: { overlay?: boolean }) {
   return (
-    <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
-      <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
-        <div className="flex flex-wrap gap-x-4 gap-y-1 sm:gap-x-6 items-center">
-          <Link href="/" className="font-semibold hidden sm:inline">
-            Lab Notebook
-          </Link>
-          <Link href="/notebook" className="text-foreground/70 hover:text-foreground">
-            Notebook
-          </Link>
-          <Link href="/ideas" className="text-foreground/70 hover:text-foreground">
-            Ideas
-          </Link>
-          <Link href="/protocols" className="text-foreground/70 hover:text-foreground">
-            Protocols
-          </Link>
-          <Link href="/calendar" className="text-foreground/70 hover:text-foreground">
-            Calendar
-          </Link>
-          <Link href="/friends" className="text-foreground/70 hover:text-foreground">
-            Friends
-          </Link>
-        </div>
-        {!hasEnvVars ? (
-          <EnvVarWarning />
-        ) : (
-          <Suspense>
-            <AuthButton />
+    <nav
+      className={cn(
+        "z-30 w-full",
+        overlay
+          ? "absolute inset-x-0 top-0"
+          : "nav-bar sticky top-0 border-b",
+      )}
+    >
+      <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center gap-x-4 px-4 sm:h-14 sm:flex-nowrap sm:px-6">
+        <Link href="/" className="flex h-14 shrink-0 items-center gap-2.5 rounded-md text-[15px] font-bold tracking-[-0.01em]">
+          <BrandMark />
+          <span className="hidden sm:inline">Lab Notebook</span>
+        </Link>
+        {/* On phones the section links get their own scrollable row under the brand and account. */}
+        <div className="order-last -mx-1 w-[calc(100%+0.5rem)] min-w-0 overflow-x-auto pb-2 [scrollbar-width:none] sm:order-none sm:mx-0 sm:flex sm:w-auto sm:flex-1 sm:justify-center sm:pb-0">
+          <Suspense fallback={<NavList />}>
+            <NavLinks />
           </Suspense>
-        )}
+        </div>
+        <div className="ml-auto shrink-0 text-sm sm:ml-0">
+          {!hasEnvVars ? (
+            <EnvVarWarning />
+          ) : (
+            <Suspense>
+              <AuthButton />
+            </Suspense>
+          )}
+        </div>
       </div>
     </nav>
   );

@@ -1,5 +1,5 @@
-import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import type { Metadata, Viewport } from "next";
+import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next, Geist } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
@@ -10,11 +10,32 @@ const defaultUrl = process.env.VERCEL_URL
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   title: "Lab Notebook",
-  description: "The fastest way to build apps with Next.js and Supabase",
+  description: "Notes, data, analysis and figures for every experiment, in one place.",
 };
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+export const viewport: Viewport = {
+  themeColor: [{ color: "#030405" }],
+};
+
+// Atkinson Hyperlegible was drawn for low-vision readers: 0/O, 1/l/I and 5/S never get mixed up,
+// which matters when you're reading 0.1 µM off a page.
+const atkinson = Atkinson_Hyperlegible_Next({
+  adjustFontFallback: false,
+  variable: "--font-atkinson",
+  display: "swap",
+  subsets: ["latin", "latin-ext"],
+});
+
+const atkinsonMono = Atkinson_Hyperlegible_Mono({
+  adjustFontFallback: false,
+  variable: "--font-atkinson-mono",
+  display: "swap",
+  subsets: ["latin", "latin-ext"],
+});
+
+// Kept for the "Classic" look.
+const geist = Geist({
+  variable: "--font-geist",
   display: "swap",
   subsets: ["latin"],
 });
@@ -25,12 +46,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased`}>
+    <html
+      lang="en"
+      suppressHydrationWarning
+      className={`${atkinson.variable} ${atkinsonMono.variable} ${geist.variable}`}
+    >
+      <body className="antialiased">
         <ThemeProvider
           attribute="class"
-          defaultTheme="system"
-          enableSystem
+          themes={["dark", "light", "classic"]}
+          defaultTheme="dark"
+          enableSystem={false}
+          storageKey="lab-notebook-look"
           disableTransitionOnChange
         >
           {children}

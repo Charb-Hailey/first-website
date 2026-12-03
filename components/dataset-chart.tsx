@@ -198,6 +198,17 @@ function buildPlot(data: DatasetData, chart: ChartSettings, width: number, stats
   });
 }
 
+// Tag each data mark with its own color so dark field can make it glow (see .chart-emit in globals.css).
+function markGlow(root: Element) {
+  root
+    .querySelectorAll('g[aria-label="rect"] rect, g[aria-label="bar"] rect, g[aria-label="dot"] circle, g[aria-label="line"] path')
+    .forEach((node) => {
+      const s = getComputedStyle(node);
+      const c = s.fill && s.fill !== "none" ? s.fill : s.stroke;
+      if (c && c !== "none" && !c.startsWith("url")) (node as SVGElement).style.setProperty("--glow", c);
+    });
+}
+
 export const DatasetChart = forwardRef<DatasetChartHandle, Props>(function DatasetChart(
   { data, chart, stats },
   ref,
@@ -291,6 +302,7 @@ export const DatasetChart = forwardRef<DatasetChartHandle, Props>(function Datas
       plotRef.current = plot;
       if (plot) {
         el.append(plot);
+        markGlow(plot);
       } else {
         const p = document.createElement("p");
         p.className = "text-sm text-foreground/50 py-16 text-center";
@@ -307,5 +319,5 @@ export const DatasetChart = forwardRef<DatasetChartHandle, Props>(function Datas
     return () => observer.disconnect();
   }, [data, chart, stats]);
 
-  return <div ref={containerRef} className="w-full text-foreground" />;
+  return <div ref={containerRef} className="chart-emit w-full text-foreground" />;
 });

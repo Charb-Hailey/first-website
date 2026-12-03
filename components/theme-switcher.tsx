@@ -4,13 +4,31 @@ import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Laptop, Moon, Sun } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
+
+const LOOKS = [
+  { value: "dark", label: "Dark field", hint: "Fluorescence on black" },
+  { value: "light", label: "Brightfield", hint: "Light background, stain colors" },
+  { value: "classic", label: "Classic", hint: "The original look" },
+];
+
+/** Little swatch that previews each look: its background with its three data colors. */
+function Swatch({ look }: { look: string }) {
+  return (
+    <span className={`${look} inline-flex h-4 w-7 shrink-0 items-center justify-center gap-[2px] rounded-sm border bg-background`}>
+      <span className="size-1.5 rounded-full bg-data-1" />
+      <span className="size-1.5 rounded-full bg-data-2" />
+      <span className="size-1.5 rounded-full bg-data-3" />
+    </span>
+  );
+}
 
 const ThemeSwitcher = () => {
   const [mounted, setMounted] = useState(false);
@@ -22,53 +40,32 @@ const ThemeSwitcher = () => {
   }, []);
 
   if (!mounted) {
-    return null;
+    return <div className="h-8 w-32" aria-hidden="true" />;
   }
 
-  const ICON_SIZE = 16;
+  const current = LOOKS.find((l) => l.value === theme) ?? LOOKS[0];
 
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size={"sm"}>
-          {theme === "light" ? (
-            <Sun
-              key="light"
-              size={ICON_SIZE}
-              className={"text-muted-foreground"}
-            />
-          ) : theme === "dark" ? (
-            <Moon
-              key="dark"
-              size={ICON_SIZE}
-              className={"text-muted-foreground"}
-            />
-          ) : (
-            <Laptop
-              key="system"
-              size={ICON_SIZE}
-              className={"text-muted-foreground"}
-            />
-          )}
+        <Button variant="ghost" size="sm" className="gap-2 text-muted-foreground hover:text-foreground">
+          <Swatch look={current.value} />
+          {current.label}
+          <ChevronDown className="opacity-60" />
         </Button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent className="w-content" align="start">
-        <DropdownMenuRadioGroup
-          value={theme}
-          onValueChange={(e) => setTheme(e)}
-        >
-          <DropdownMenuRadioItem className="flex gap-2" value="light">
-            <Sun size={ICON_SIZE} className="text-muted-foreground" />{" "}
-            <span>Light</span>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem className="flex gap-2" value="dark">
-            <Moon size={ICON_SIZE} className="text-muted-foreground" />{" "}
-            <span>Dark</span>
-          </DropdownMenuRadioItem>
-          <DropdownMenuRadioItem className="flex gap-2" value="system">
-            <Laptop size={ICON_SIZE} className="text-muted-foreground" />{" "}
-            <span>System</span>
-          </DropdownMenuRadioItem>
+      <DropdownMenuContent className="w-64" align="end">
+        <DropdownMenuLabel className="text-xs font-normal text-muted-foreground">Look</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={current.value} onValueChange={(v) => setTheme(v)}>
+          {LOOKS.map((l) => (
+            <DropdownMenuRadioItem key={l.value} value={l.value} className="gap-3 py-2">
+              <Swatch look={l.value} />
+              <span className="flex flex-col">
+                <span>{l.label}</span>
+                <span className="text-xs text-muted-foreground">{l.hint}</span>
+              </span>
+            </DropdownMenuRadioItem>
+          ))}
         </DropdownMenuRadioGroup>
       </DropdownMenuContent>
     </DropdownMenu>

@@ -182,7 +182,7 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
   }
 
   return (
-    <section className="rounded-lg border p-4 sm:p-5 flex flex-col gap-5">
+    <section className="glass rounded-xl border bg-card p-4 sm:p-6 flex flex-col gap-5">
       {/* Header */}
       <div className="flex flex-wrap items-center gap-3">
         <Input
@@ -197,7 +197,7 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
         />
         <div className="ml-auto flex items-center gap-3">
           {status.ok && !dirty && <span className="text-xs text-foreground/60">{status.ok}</span>}
-          {status.error && <span className="text-xs text-red-500">{status.error}</span>}
+          {status.error && <span className="text-xs text-destructive">{status.error}</span>}
           {dirty && <span className="text-xs text-amber-600">Unsaved changes</span>}
           <Button size="sm" onClick={save} disabled={saving || !dirty}>
             {saving ? "Saving…" : "Save"}
@@ -237,7 +237,7 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
                       <button
                         type="button"
                         onClick={() => removeColumn(i)}
-                        className="px-1.5 text-foreground/30 hover:text-red-500"
+                        className="px-1.5 text-foreground/30 hover:text-destructive"
                         aria-label={`Remove column ${c.name}`}
                         title="Remove column"
                       >
@@ -265,7 +265,7 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
                     <button
                       type="button"
                       onClick={() => removeRow(r)}
-                      className="hidden group-hover:inline text-foreground/40 hover:text-red-500"
+                      className="hidden group-hover:inline text-foreground/40 hover:text-destructive"
                       aria-label={`Remove row ${r + 1}`}
                       title="Remove row"
                     >
@@ -276,7 +276,7 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
                     const v = c.cells[r] ?? "";
                     const bad = v.trim() !== "" && parseNumber(v) === null;
                     return (
-                      <td key={i} className={`border-l p-0 ${bad ? "bg-red-500/10" : ""}`}>
+                      <td key={i} className={`border-l p-0 ${bad ? "bg-destructive/10" : ""}`}>
                         <input
                           value={v}
                           inputMode="decimal"
@@ -441,7 +441,7 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
           variant="ghost"
           onClick={remove}
           disabled={deleting}
-          className="ml-auto text-red-600 hover:text-red-600"
+          className="ml-auto text-destructive hover:text-destructive"
         >
           {deleting ? "Deleting…" : "Delete dataset"}
         </Button>

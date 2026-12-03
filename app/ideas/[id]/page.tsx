@@ -70,7 +70,7 @@ async function IdeaDetail({ params }: { params: Promise<{ id: string }> }) {
           <SharedBanner author={profiles.get(idea.user_id)} what="idea" />
           <div className="flex flex-col gap-2">
             <div className="flex flex-wrap items-center gap-3">
-              <h1 className="text-2xl font-bold">{idea.title}</h1>
+              <h1 className="text-3xl font-extrabold tracking-[-0.025em]">{idea.title}</h1>
               <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>
             </div>
             {idea.details && <p className="whitespace-pre-wrap text-sm leading-relaxed">{idea.details}</p>}
@@ -101,7 +101,7 @@ async function IdeaDetail({ params }: { params: Promise<{ id: string }> }) {
                   <span>{new Date(c.created_at).toLocaleString()}</span>
                   {(c.user_id === me || isOwner) && (
                     <form action={deleteComment.bind(null, c.id, idea.id)}>
-                      <button type="submit" className="hover:text-red-500">
+                      <button type="submit" className="hover:text-destructive">
                         Delete
                       </button>
                     </form>

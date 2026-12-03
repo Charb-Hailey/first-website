@@ -68,7 +68,7 @@ export default function NewEventPage({ searchParams }: { searchParams: SearchPar
       <Link href="/calendar" className="text-sm text-foreground/60 hover:text-foreground">
         ← Back to calendar
       </Link>
-      <h1 className="text-2xl font-bold">New event</h1>
+      <h1 className="text-3xl font-extrabold tracking-[-0.025em]">New event</h1>
       <Suspense fallback={<p className="text-sm text-foreground/50">Loading…</p>}>
         <NewEvent searchParams={searchParams} />
       </Suspense>

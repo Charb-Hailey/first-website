@@ -1,3 +1,4 @@
+import { SpecimenBanner } from "@/components/specimen-banner";
 import { NewIdeaForm } from "@/components/idea-forms";
 import { IDEA_STATUSES, isStatus, STATUS_LABEL, STATUS_STYLE, type IdeaStatus } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/server";
@@ -53,7 +54,7 @@ async function IdeaList({ searchParams }: { searchParams: SearchParams }) {
   ]);
 
   if (error) {
-    return <p className="text-sm text-red-500">Couldn&apos;t load ideas: {error.message}</p>;
+    return <p className="text-sm text-destructive">Couldn&apos;t load ideas: {error.message}</p>;
   }
 
   const tagList = [...new Set((allTags ?? []).flatMap((r) => r.tags as string[]))].sort();
@@ -96,8 +97,8 @@ async function IdeaList({ searchParams }: { searchParams: SearchParams }) {
                     <span className="font-medium">
                       {idea.title}
                       {idea.visibility === "friends" && (
-                        <span className="ml-2 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-normal text-blue-700 dark:text-blue-300">
-                          Shared
+                        <span className="ml-2 text-xs font-normal text-muted-foreground">
+                          Shared with friends
                         </span>
                       )}
                     </span>
@@ -129,10 +130,7 @@ async function IdeaList({ searchParams }: { searchParams: SearchParams }) {
 export default function IdeasPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Ideas</h1>
-        <p className="text-sm text-foreground/60">Future experiments, hunches, and things to try.</p>
-      </div>
+      <SpecimenBanner seed={2} title="Ideas" description="Future experiments, hunches, and things to try." />
       <NewIdeaForm action={createIdea} />
       <Suspense fallback={<p className="text-sm text-foreground/50">Loading ideas…</p>}>
         <IdeaList searchParams={searchParams} />

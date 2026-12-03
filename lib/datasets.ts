@@ -48,7 +48,7 @@ export const DEFAULT_CHART: ChartSettings = {
   showPoints: true,
   connectLines: true,
   yFromZero: true,
-  color: "#4f46e5",
+  color: "#4c8dff",
   statsTest: "auto",
   statsCompare: "all",
   showStars: true,
@@ -85,7 +85,11 @@ export function normalizeChart(input: unknown): ChartSettings {
     showPoints: c.showPoints !== false,
     connectLines: c.connectLines !== false,
     yFromZero: c.yFromZero !== false,
-    color: typeof c.color === "string" && HEX.test(c.color) ? c.color : DEFAULT_CHART.color,
+    // "#4f46e5" was the original default; charts that never picked a color follow the new default.
+    color:
+      typeof c.color === "string" && HEX.test(c.color) && c.color.toLowerCase() !== "#4f46e5"
+        ? c.color
+        : DEFAULT_CHART.color,
     statsTest: STATS_TESTS.includes(c.statsTest as StatsTest) ? (c.statsTest as StatsTest) : "auto",
     statsCompare: c.statsCompare === "control" ? "control" : "all",
     showStars: c.showStars !== false,

@@ -33,7 +33,7 @@ export function DatasetView({ dataset }: { dataset: Dataset }) {
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border p-4 sm:p-5">
+    <section className="flex flex-col gap-4 glass rounded-xl border bg-card p-4 sm:p-6">
       <h3 className="font-semibold">{dataset.name}</h3>
       <DatasetChart ref={chartRef} data={data} chart={chart} stats={isXY ? undefined : stats} />
 

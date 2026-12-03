@@ -1,3 +1,4 @@
+import { SpecimenBanner } from "@/components/specimen-banner";
 import { EventList, MonthView } from "@/components/calendar-views";
 import { FeedPanel } from "@/components/feed-panel";
 import { Button } from "@/components/ui/button";
@@ -42,7 +43,7 @@ async function CalendarContent({ searchParams }: { searchParams: SearchParams })
     supabase.from("calendar_feeds").select("token").maybeSingle(),
   ]);
 
-  if (error) return <p className="text-sm text-red-500">Couldn&apos;t load your calendar: {error.message}</p>;
+  if (error) return <p className="text-sm text-destructive">Couldn&apos;t load your calendar: {error.message}</p>;
 
   return (
     <div className="flex flex-col gap-8">
@@ -62,15 +63,16 @@ async function CalendarContent({ searchParams }: { searchParams: SearchParams })
 export default function CalendarPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold">Calendar</h1>
-          <p className="text-sm text-foreground/60">Experiments, deadlines, meetings, and reminders.</p>
-        </div>
-        <Button asChild>
-          <Link href="/calendar/new">New event</Link>
-        </Button>
-      </div>
+      <SpecimenBanner
+        seed={4}
+        title="Calendar"
+        description="Experiments, deadlines, meetings, and reminders."
+        action={
+          <Button asChild>
+            <Link href="/calendar/new">New event</Link>
+          </Button>
+        }
+      />
       <Suspense fallback={<p className="text-sm text-foreground/50">Loading calendar…</p>}>
         <CalendarContent searchParams={searchParams} />
       </Suspense>

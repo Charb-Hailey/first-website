@@ -145,7 +145,7 @@ export function BlotPlanEditor({
                       <td className="border-l p-0"><input className={`${cell} min-w-[5rem]`} value={a.secondaryDil} onChange={(e) => setAb(i, { secondaryDil: e.target.value })} aria-label="Secondary dilution" /></td>
                       <td className="border-l p-0"><NumInput value={a.kda} onChange={(v) => setAb(i, { kda: v })} label="Size in kDa" /></td>
                       <td className="border-l px-1">
-                        <button type="button" className="text-foreground/30 hover:text-red-500" onClick={() => set({ antibodies: plan.antibodies.filter((_, j) => j !== i) })} aria-label="Remove antibody">×</button>
+                        <button type="button" className="text-foreground/30 hover:text-destructive" onClick={() => set({ antibodies: plan.antibodies.filter((_, j) => j !== i) })} aria-label="Remove antibody">×</button>
                       </td>
                     </>
                   )}
@@ -240,14 +240,14 @@ export function BlotPlanEditor({
                     )}
                     {anyConc && (
                       <>
-                        <td className={`px-2 text-right ${v?.problem ? "text-red-500" : ""}`} title={v?.problem}>{v ? num(v.sampleUl) : ""}</td>
+                        <td className={`px-2 text-right ${v?.problem ? "text-destructive" : ""}`} title={v?.problem}>{v ? num(v.sampleUl) : ""}</td>
                         <td className="px-2 text-right">{v ? num(v.bufferUl) : ""}</td>
                         <td className="px-2 text-right">{v ? num(v.waterUl) : ""}</td>
                       </>
                     )}
                     {!ro && (
                       <td className="border-l px-1">
-                        <button type="button" className="text-foreground/30 hover:text-red-500" onClick={() => set({ lanes: plan.lanes.filter((_, j) => j !== i) })} aria-label={`Remove lane ${i + 1}`}>×</button>
+                        <button type="button" className="text-foreground/30 hover:text-destructive" onClick={() => set({ lanes: plan.lanes.filter((_, j) => j !== i) })} aria-label={`Remove lane ${i + 1}`}>×</button>
                       </td>
                     )}
                   </tr>
@@ -257,7 +257,7 @@ export function BlotPlanEditor({
           </table>
         </div>
         {plan.lanes.some((l) => loadingVolumes(plan, l)?.problem) && (
-          <p className="text-xs text-red-500">Red sample volumes don&apos;t fit in the final volume. Hover for details.</p>
+          <p className="text-xs text-destructive">Red sample volumes don&apos;t fit in the final volume. Hover for details.</p>
         )}
         <div className="flex flex-wrap items-center gap-4 text-xs">
           {!ro && plan.lanes.length < MAX_LANES && (

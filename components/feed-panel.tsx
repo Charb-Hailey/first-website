@@ -83,7 +83,7 @@ export function FeedPanel({ token }: { token: string | null }) {
                 </Button>
               </form>
               <form action={turnOffFeed}>
-                <Button type="submit" size="sm" variant="ghost" className="text-red-600 hover:text-red-600">
+                <Button type="submit" size="sm" variant="ghost" className="text-destructive hover:text-destructive">
                   Turn off
                 </Button>
               </form>

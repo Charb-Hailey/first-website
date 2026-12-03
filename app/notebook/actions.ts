@@ -56,6 +56,7 @@ export async function updateEntry(
   if (!count) return { error: "Entry not found." };
 
   revalidatePath("/notebook");
+  revalidatePath(`/notebook/${id}`);
   return {
     message: `Saved at ${new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}`,
   };

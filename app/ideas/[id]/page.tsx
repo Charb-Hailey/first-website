@@ -2,6 +2,7 @@ import { CommentForm, EditIdeaForm } from "@/components/idea-forms";
 import { Button } from "@/components/ui/button";
 import { isStatus } from "@/lib/ideas";
 import { createClient } from "@/lib/supabase/server";
+import { CalendarPlus } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -35,10 +36,17 @@ async function IdeaDetail({ params }: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <p className="text-xs text-foreground/50">
-        Added {new Date(idea.created_at).toLocaleString()} · Last edited{" "}
-        {new Date(idea.updated_at).toLocaleString()}
-      </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-foreground/50">
+          Added {new Date(idea.created_at).toLocaleString()} · Last edited{" "}
+          {new Date(idea.updated_at).toLocaleString()}
+        </p>
+        <Button asChild size="sm" variant="outline">
+          <Link href={`/calendar/new?idea=${idea.id}`}>
+            <CalendarPlus size={14} /> Plan it
+          </Link>
+        </Button>
+      </div>
       <EditIdeaForm
         action={updateIdea.bind(null, idea.id)}
         idea={{

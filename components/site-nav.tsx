@@ -8,8 +8,8 @@ export function SiteNav() {
   return (
     <nav className="w-full flex justify-center border-b border-b-foreground/10 h-16">
       <div className="w-full max-w-5xl flex justify-between items-center p-3 px-5 text-sm">
-        <div className="flex gap-4 sm:gap-6 items-center">
-          <Link href="/" className="font-semibold">
+        <div className="flex flex-wrap gap-x-4 gap-y-1 sm:gap-x-6 items-center">
+          <Link href="/" className="font-semibold hidden sm:inline">
             Lab Notebook
           </Link>
           <Link href="/notebook" className="text-foreground/70 hover:text-foreground">
@@ -20,6 +20,9 @@ export function SiteNav() {
           </Link>
           <Link href="/protocols" className="text-foreground/70 hover:text-foreground">
             Protocols
+          </Link>
+          <Link href="/calendar" className="text-foreground/70 hover:text-foreground">
+            Calendar
           </Link>
         </div>
         {!hasEnvVars ? (

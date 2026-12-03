@@ -51,7 +51,10 @@ export async function updateSession(request: NextRequest) {
     request.nextUrl.pathname !== "/" &&
     !user &&
     !request.nextUrl.pathname.startsWith("/login") &&
-    !request.nextUrl.pathname.startsWith("/auth")
+    !request.nextUrl.pathname.startsWith("/auth") &&
+    // Calendar subscribe feeds are fetched by Google/Apple Calendar, which can't log in.
+    // Access is controlled by the secret token in the URL instead.
+    !request.nextUrl.pathname.startsWith("/calendar/feed/")
   ) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();

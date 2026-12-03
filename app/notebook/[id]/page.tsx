@@ -9,7 +9,9 @@ import { Suspense } from "react";
 import { deleteEntry, updateEntry } from "../actions";
 import { createDataset } from "../dataset-actions";
 import { linkProtocol, unlinkProtocol } from "@/app/protocols/actions";
-import { FileText } from "lucide-react";
+import { CalendarPlus, FileText } from "lucide-react";
+import { EventList } from "@/components/calendar-views";
+import { EVENT_COLUMNS, toEvent } from "@/lib/events-server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -26,6 +28,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
     { data: rawDatasets, error: datasetsError },
     { data: links },
     { data: myProtocols },
+    { data: eventRows },
   ] = await Promise.all([
     supabase
       .from("notebook_entries")
@@ -43,6 +46,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       .eq("entry_id", id)
       .order("created_at", { ascending: true }),
     supabase.from("protocols").select("id, title").order("title", { ascending: true }),
+    supabase.from("events").select(EVENT_COLUMNS).eq("entry_id", id).order("starts_at"),
   ]);
 
   if (!entry) notFound();
@@ -140,6 +144,23 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
             </p>
           )
         )}
+      </div>
+
+      <div className="flex flex-col gap-3 border-t pt-8">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold">Scheduled</h2>
+            <p className="text-xs text-foreground/50">Follow-ups, imaging days, deadlines for this entry.</p>
+          </div>
+          <Button asChild variant="outline" size="sm">
+            <Link
+              href={`/calendar/new?entry=${entry.id}${linked.length === 1 ? `&protocol=${linked[0].id}` : ""}`}
+            >
+              <CalendarPlus size={14} /> Schedule…
+            </Link>
+          </Button>
+        </div>
+        <EventList events={(eventRows ?? []).map(toEvent)} empty="Nothing scheduled for this entry." />
       </div>
 
       <div className="flex flex-col gap-4 border-t pt-8">

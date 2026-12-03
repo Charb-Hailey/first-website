@@ -12,6 +12,8 @@ import { linkProtocol, unlinkProtocol } from "@/app/protocols/actions";
 import { CalendarPlus, FileText } from "lucide-react";
 import { EventList } from "@/components/calendar-views";
 import { EVENT_COLUMNS, toEvent } from "@/lib/events-server";
+import { SharedEntryView } from "@/components/shared-views";
+import { getProfiles } from "@/lib/profiles";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -22,6 +24,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) redirect("/auth/login");
+  const me = claims.claims.sub;
 
   const [
     { data: entry },
@@ -32,7 +35,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
   ] = await Promise.all([
     supabase
       .from("notebook_entries")
-      .select("id, title, methods, results, body, created_at, updated_at")
+      .select("id, user_id, visibility, title, methods, results, body, created_at, updated_at")
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -45,18 +48,11 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       .select("protocols(id, title, file_name, mime_type)")
       .eq("entry_id", id)
       .order("created_at", { ascending: true }),
-    supabase.from("protocols").select("id, title").order("title", { ascending: true }),
+    supabase.from("protocols").select("id, title").eq("user_id", me).order("title", { ascending: true }),
     supabase.from("events").select(EVENT_COLUMNS).eq("entry_id", id).order("starts_at"),
   ]);
 
   if (!entry) notFound();
-
-  const linked = (links ?? []).flatMap((l) => {
-    const p = l.protocols as unknown as { id: string; title: string; file_name: string; mime_type: string } | null;
-    return p ? [p] : [];
-  });
-  const linkedIds = new Set(linked.map((p) => p.id));
-  const linkable = (myProtocols ?? []).filter((p) => !linkedIds.has(p.id));
 
   const datasets: Dataset[] = (rawDatasets ?? []).map((d) => ({
     id: d.id,
@@ -65,6 +61,19 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
     data: normalizeData(d.data),
     chart: normalizeChart(d.chart),
   }));
+
+  // A friend's shared entry: read-only view.
+  if (entry.user_id !== me) {
+    const profiles = await getProfiles(supabase, [entry.user_id]);
+    return <SharedEntryView entry={entry} author={profiles.get(entry.user_id)} datasets={datasets} />;
+  }
+
+  const linked = (links ?? []).flatMap((l) => {
+    const p = l.protocols as unknown as { id: string; title: string; file_name: string; mime_type: string } | null;
+    return p ? [p] : [];
+  });
+  const linkedIds = new Set(linked.map((p) => p.id));
+  const linkable = (myProtocols ?? []).filter((p) => !linkedIds.has(p.id));
 
   return (
     <>
@@ -78,6 +87,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
         defaultMethods={entry.methods}
         defaultResults={entry.results}
         defaultBody={entry.body}
+        defaultVisibility={entry.visibility}
         submitLabel="Save"
       />
 

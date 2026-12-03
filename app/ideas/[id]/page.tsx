@@ -1,6 +1,8 @@
 import { CommentForm, EditIdeaForm } from "@/components/idea-forms";
+import { SharedBanner } from "@/components/shared-views";
 import { Button } from "@/components/ui/button";
-import { isStatus } from "@/lib/ideas";
+import { isStatus, STATUS_LABEL, STATUS_STYLE } from "@/lib/ideas";
+import { getProfiles, profileName } from "@/lib/profiles";
 import { createClient } from "@/lib/supabase/server";
 import { CalendarPlus } from "lucide-react";
 import Link from "next/link";
@@ -22,7 +24,7 @@ async function IdeaDetail({ params }: { params: Promise<{ id: string }> }) {
   const [{ data: idea }, { data: comments }] = await Promise.all([
     supabase
       .from("ideas")
-      .select("id, title, details, status, tags, created_at, updated_at")
+      .select("id, user_id, visibility, title, details, status, tags, created_at, updated_at")
       .eq("id", id)
       .maybeSingle(),
     supabase
@@ -33,29 +35,55 @@ async function IdeaDetail({ params }: { params: Promise<{ id: string }> }) {
   ]);
 
   if (!idea) notFound();
+  const isOwner = idea.user_id === me;
+  const status = isStatus(idea.status) ? idea.status : "someday";
+  const profiles = await getProfiles(supabase, [idea.user_id, ...(comments ?? []).map((c) => c.user_id)]);
 
   return (
     <>
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-foreground/50">
-          Added {new Date(idea.created_at).toLocaleString()} · Last edited{" "}
-          {new Date(idea.updated_at).toLocaleString()}
-        </p>
-        <Button asChild size="sm" variant="outline">
-          <Link href={`/calendar/new?idea=${idea.id}`}>
-            <CalendarPlus size={14} /> Plan it
-          </Link>
-        </Button>
-      </div>
-      <EditIdeaForm
-        action={updateIdea.bind(null, idea.id)}
-        idea={{
-          title: idea.title,
-          details: idea.details,
-          status: isStatus(idea.status) ? idea.status : "someday",
-          tags: idea.tags as string[],
-        }}
-      />
+      {isOwner ? (
+        <>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <p className="text-xs text-foreground/50">
+              Added {new Date(idea.created_at).toLocaleString()} · Last edited{" "}
+              {new Date(idea.updated_at).toLocaleString()}
+            </p>
+            <Button asChild size="sm" variant="outline">
+              <Link href={`/calendar/new?idea=${idea.id}`}>
+                <CalendarPlus size={14} /> Plan it
+              </Link>
+            </Button>
+          </div>
+          <EditIdeaForm
+            action={updateIdea.bind(null, idea.id)}
+            idea={{
+              title: idea.title,
+              details: idea.details,
+              status,
+              tags: idea.tags as string[],
+              visibility: idea.visibility,
+            }}
+          />
+        </>
+      ) : (
+        <>
+          <SharedBanner author={profiles.get(idea.user_id)} what="idea" />
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-3">
+              <h1 className="text-2xl font-bold">{idea.title}</h1>
+              <span className={`rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[status]}`}>{STATUS_LABEL[status]}</span>
+            </div>
+            {idea.details && <p className="whitespace-pre-wrap text-sm leading-relaxed">{idea.details}</p>}
+            {(idea.tags as string[]).length > 0 && (
+              <div className="flex flex-wrap gap-2 text-xs text-foreground/50">
+                {(idea.tags as string[]).map((t) => (
+                  <span key={t}>#{t}</span>
+                ))}
+              </div>
+            )}
+          </div>
+        </>
+      )}
 
       <div className="flex flex-col gap-4 border-t pt-8">
         <h2 className="text-lg font-semibold">
@@ -65,10 +93,13 @@ async function IdeaDetail({ params }: { params: Promise<{ id: string }> }) {
           <ul className="flex flex-col gap-3">
             {comments.map((c) => (
               <li key={c.id} className="rounded-lg border p-3">
+                <div className="mb-1 text-xs font-medium">
+                  {c.user_id === me ? "You" : profileName(profiles.get(c.user_id))}
+                </div>
                 <p className="whitespace-pre-wrap text-sm">{c.body}</p>
                 <div className="mt-2 flex items-center justify-between text-xs text-foreground/50">
                   <span>{new Date(c.created_at).toLocaleString()}</span>
-                  {c.user_id === me && (
+                  {(c.user_id === me || isOwner) && (
                     <form action={deleteComment.bind(null, c.id, idea.id)}>
                       <button type="submit" className="hover:text-red-500">
                         Delete
@@ -81,17 +112,21 @@ async function IdeaDetail({ params }: { params: Promise<{ id: string }> }) {
           </ul>
         ) : (
           <p className="text-sm text-foreground/50">
-            No comments yet. Use comments to track how the idea develops.
+            {isOwner
+              ? "No comments yet. Use comments to track how the idea develops."
+              : "No comments yet. Share your thoughts!"}
           </p>
         )}
         <CommentForm action={addComment.bind(null, idea.id)} />
       </div>
 
-      <form action={deleteIdea.bind(null, idea.id)} className="border-t pt-6">
-        <Button type="submit" variant="destructive" size="sm">
-          Delete idea
-        </Button>
-      </form>
+      {isOwner && (
+        <form action={deleteIdea.bind(null, idea.id)} className="border-t pt-6">
+          <Button type="submit" variant="destructive" size="sm">
+            Delete idea
+          </Button>
+        </form>
+      )}
     </>
   );
 }

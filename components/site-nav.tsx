@@ -24,6 +24,9 @@ export function SiteNav() {
           <Link href="/calendar" className="text-foreground/70 hover:text-foreground">
             Calendar
           </Link>
+          <Link href="/friends" className="text-foreground/70 hover:text-foreground">
+            Friends
+          </Link>
         </div>
         {!hasEnvVars ? (
           <EnvVarWarning />

@@ -11,7 +11,8 @@ async function EntryList() {
 
   const { data: entries, error } = await supabase
     .from("notebook_entries")
-    .select("id, title, methods, results, body, updated_at")
+    .select("id, title, methods, results, body, visibility, updated_at")
+    .eq("user_id", claims.claims.sub)
     .order("updated_at", { ascending: false });
 
   if (error) {
@@ -36,7 +37,14 @@ async function EntryList() {
         <li key={entry.id}>
           <Link href={`/notebook/${entry.id}`} className="block p-4 hover:bg-accent">
             <div className="flex justify-between gap-4">
-              <span className="font-medium">{entry.title}</span>
+              <span className="font-medium">
+                {entry.title}
+                {entry.visibility === "friends" && (
+                  <span className="ml-2 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-normal text-blue-700 dark:text-blue-300">
+                    Shared
+                  </span>
+                )}
+              </span>
               <span className="text-xs text-foreground/50 whitespace-nowrap">
                 {new Date(entry.updated_at).toLocaleDateString(undefined, {
                   month: "short",

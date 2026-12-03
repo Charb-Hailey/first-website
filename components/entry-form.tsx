@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import type { EntryFormState } from "@/app/notebook/actions";
+import { SharingSelect } from "@/components/sharing-select";
 import { useActionState } from "react";
 
 type Props = {
@@ -12,6 +13,7 @@ type Props = {
   defaultMethods?: string;
   defaultResults?: string;
   defaultBody?: string;
+  defaultVisibility?: string;
   submitLabel: string;
 };
 
@@ -59,6 +61,7 @@ export function EntryForm({
   defaultMethods = "",
   defaultResults = "",
   defaultBody = "",
+  defaultVisibility = "private",
   submitLabel,
 }: Props) {
   const [state, formAction, pending] = useActionState(action, {});
@@ -99,6 +102,7 @@ export function EntryForm({
         defaultValue={defaultBody}
         rows={5}
       />
+      <SharingSelect defaultValue={defaultVisibility} what="entry" />
       <div className="flex items-center gap-4">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : submitLabel}

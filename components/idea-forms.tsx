@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { IDEA_STATUSES, STATUS_LABEL, type IdeaStatus } from "@/lib/ideas";
+import { SharingSelect } from "@/components/sharing-select";
 import { useActionState } from "react";
 
 type Action = (prev: IdeaFormState, formData: FormData) => Promise<IdeaFormState>;
@@ -64,7 +65,7 @@ export function EditIdeaForm({
   idea,
 }: {
   action: Action;
-  idea: { title: string; details: string; status: IdeaStatus; tags: string[] };
+  idea: { title: string; details: string; status: IdeaStatus; tags: string[]; visibility: string };
 }) {
   const [state, formAction, pending] = useActionState(action, {});
   return (
@@ -94,6 +95,7 @@ export function EditIdeaForm({
           <StatusSelect defaultValue={idea.status} />
         </div>
       </div>
+      <SharingSelect defaultValue={idea.visibility} what="idea" />
       <div className="flex items-center gap-4">
         <Button type="submit" disabled={pending}>
           {pending ? "Saving…" : "Save"}

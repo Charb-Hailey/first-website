@@ -21,6 +21,7 @@ function readForm(formData: FormData) {
     methods: text("methods"),
     results: text("results"),
     body: text("body"),
+    visibility: formData.get("visibility") === "friends" ? "friends" : "private",
   };
 }
 

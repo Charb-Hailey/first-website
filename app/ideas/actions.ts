@@ -21,6 +21,7 @@ function readIdea(formData: FormData) {
     details: String(formData.get("details") ?? ""),
     status: isStatus(status) ? status : "someday",
     tags: parseTags(formData.get("tags")),
+    visibility: formData.get("visibility") === "friends" ? "friends" : "private",
   };
 }
 

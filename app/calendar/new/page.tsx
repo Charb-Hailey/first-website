@@ -21,12 +21,18 @@ async function NewEvent({ searchParams }: { searchParams: SearchParams }) {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) redirect("/auth/login");
+  const me = claims.claims.sub;
 
   const [{ data: entries }, { data: protocols }, { data: idea }] = await Promise.all([
-    supabase.from("notebook_entries").select("id, title").order("updated_at", { ascending: false }).limit(200),
+    supabase
+      .from("notebook_entries")
+      .select("id, title")
+      .eq("user_id", me)
+      .order("updated_at", { ascending: false })
+      .limit(200),
     supabase.from("protocols").select("id, title").order("title"),
     ideaId
-      ? supabase.from("ideas").select("id, title").eq("id", ideaId).maybeSingle()
+      ? supabase.from("ideas").select("id, title").eq("id", ideaId).eq("user_id", me).maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
 

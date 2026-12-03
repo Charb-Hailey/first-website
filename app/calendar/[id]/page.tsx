@@ -27,16 +27,22 @@ async function EventDetail({ params }: { params: Promise<{ id: string }> }) {
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) redirect("/auth/login");
+  const me = claims.claims.sub;
 
   const { data: row } = await supabase.from("events").select(EVENT_COLUMNS).eq("id", id).maybeSingle();
   if (!row) notFound();
   const event = toEvent(row);
 
   const [{ data: entries }, { data: protocols }, { data: idea }, origin] = await Promise.all([
-    supabase.from("notebook_entries").select("id, title").order("updated_at", { ascending: false }).limit(200),
+    supabase
+      .from("notebook_entries")
+      .select("id, title")
+      .eq("user_id", me)
+      .order("updated_at", { ascending: false })
+      .limit(200),
     supabase.from("protocols").select("id, title").order("title"),
     event.idea_id
-      ? supabase.from("ideas").select("id, title").eq("id", event.idea_id).maybeSingle()
+      ? supabase.from("ideas").select("id, title").eq("id", event.idea_id).eq("user_id", me).maybeSingle()
       : Promise.resolve({ data: null }),
     siteOrigin(),
   ]);

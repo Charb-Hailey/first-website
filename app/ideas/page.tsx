@@ -41,14 +41,15 @@ async function IdeaList({ searchParams }: { searchParams: SearchParams }) {
 
   let query = supabase
     .from("ideas")
-    .select("id, title, details, status, tags, updated_at, idea_comments(count)")
+    .select("id, title, details, status, tags, visibility, updated_at, idea_comments(count)")
+    .eq("user_id", claims.claims.sub)
     .order("updated_at", { ascending: false });
   if (status) query = query.eq("status", status);
   if (tag) query = query.contains("tags", [tag]);
 
   const [{ data: ideas, error }, { data: allTags }] = await Promise.all([
     query,
-    supabase.from("ideas").select("tags"),
+    supabase.from("ideas").select("tags").eq("user_id", claims.claims.sub),
   ]);
 
   if (error) {
@@ -92,7 +93,14 @@ async function IdeaList({ searchParams }: { searchParams: SearchParams }) {
                   className="flex h-full flex-col gap-2 rounded-lg border p-4 hover:bg-accent"
                 >
                   <div className="flex items-start justify-between gap-3">
-                    <span className="font-medium">{idea.title}</span>
+                    <span className="font-medium">
+                      {idea.title}
+                      {idea.visibility === "friends" && (
+                        <span className="ml-2 rounded-full bg-blue-500/10 px-2 py-0.5 text-xs font-normal text-blue-700 dark:text-blue-300">
+                          Shared
+                        </span>
+                      )}
+                    </span>
                     <span className={`shrink-0 rounded-full px-2 py-0.5 text-xs ${STATUS_STYLE[s]}`}>
                       {STATUS_LABEL[s]}
                     </span>

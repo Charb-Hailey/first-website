@@ -32,6 +32,7 @@ import {
   type WellField,
   type WellRole,
 } from "@/lib/plates";
+import { QpcrPanel } from "@/components/qpcr-panel";
 import { forwardRef, useMemo, useRef, useState, useTransition } from "react";
 
 const selectClass =
@@ -78,6 +79,7 @@ function wellTitle(id: string, w: Well | undefined, unit: string) {
 
 type PlateSvgProps = {
   layout: PlateLayout;
+  show?: "labels" | "values";
   selected?: Set<string>;
   onPointerDown?: (e: React.PointerEvent<SVGSVGElement>) => void;
   onPointerMove?: (e: React.PointerEvent<SVGSVGElement>) => void;
@@ -86,9 +88,10 @@ type PlateSvgProps = {
 };
 
 const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
-  { layout, selected, onPointerDown, onPointerMove, onPointerUp, onKeyDown },
+  { layout, show = "labels", selected, onPointerDown, onPointerMove, onPointerUp, onKeyDown },
   ref,
 ) {
+  const excluded = new Set(layout.excluded);
   const { rows, cols } = plateDims(layout.format);
   const cell = cellSize(layout.format);
   const colors = colorMap(layout);
@@ -152,11 +155,24 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
           const fill = v ? colors.get(v)! : w && !isEmptyWell(w) ? "#cbd5e1" : "none";
           const cx = M + c * cell + cell / 2;
           const cy = M + r * cell + cell / 2;
-          const label = maxChars ? wellLabel(w, layout, maxChars) : "";
+          const v0 = layout.values[id];
+          const label =
+            show === "values"
+              ? v0 === undefined
+                ? ""
+                : v0 === null
+                  ? "Und"
+                  : v0.toFixed(layout.format === 384 ? 0 : 1)
+              : maxChars
+                ? wellLabel(w, layout, maxChars)
+                : "";
           const isSel = selected?.has(id);
+          const isEx = excluded.has(id);
           return (
-            <g key={id}>
-              <title>{wellTitle(id, w, layout.concUnit)}</title>
+            <g key={id} opacity={isEx ? 0.35 : 1}>
+              <title>
+                {`${wellTitle(id, w, layout.concUnit)}${v0 !== undefined ? ` · Ct ${v0 === null ? "Undetermined" : v0}` : ""}${isEx ? " · excluded" : ""}`}
+              </title>
               <circle
                 cx={cx}
                 cy={cy}
@@ -167,8 +183,11 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
                 strokeWidth={w?.role ? 2 : 1}
                 strokeDasharray={w?.role ? "3 2" : undefined}
               />
+              {isEx && (
+                <line x1={cx - cell * 0.3} y1={cy + cell * 0.3} x2={cx + cell * 0.3} y2={cy - cell * 0.3} stroke="currentColor" strokeWidth={1.5} />
+              )}
               {label && (
-                <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={layout.format === 96 ? 9.5 : 11} fill={fill === "none" ? "currentColor" : textOn(fill)}>
+                <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={layout.format === 384 ? 8 : layout.format === 96 ? 9.5 : 11} fill={fill === "none" ? "currentColor" : textOn(fill)}>
                   {label}
                 </text>
               )}
@@ -289,6 +308,7 @@ export function PlateEditor({ plate }: { plate: Plate }) {
   const [layout, setLayout] = useState<PlateLayout>(plate.layout);
   const [history, setHistory] = useState<PlateLayout[]>([]);
   const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [show, setShow] = useState<"labels" | "values">("labels");
   const [dirty, setDirty] = useState(false);
   const [status, setStatus] = useState<{ ok?: string; error?: string }>({});
   const [saving, startSaving] = useTransition();
@@ -578,9 +598,25 @@ export function PlateEditor({ plate }: { plate: Plate }) {
 
       <div className="flex flex-col gap-5 lg:flex-row lg:items-start">
         <div className="min-w-0 overflow-x-auto">
+          {Object.keys(layout.values).length > 0 && (
+            <div className="mb-2 flex items-center gap-1 text-xs">
+              <span className="mr-1 text-foreground/60">Show on wells:</span>
+              {(["labels", "values"] as const).map((m) => (
+                <button
+                  key={m}
+                  type="button"
+                  onClick={() => setShow(m)}
+                  className={`rounded-md border px-2 py-0.5 ${show === m ? "bg-foreground text-background" : "hover:bg-accent"}`}
+                >
+                  {m === "labels" ? "Labels" : "Ct values"}
+                </button>
+              ))}
+            </div>
+          )}
           <PlateSvg
             ref={svgRef}
             layout={layout}
+            show={show}
             selected={selected}
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
@@ -661,6 +697,30 @@ export function PlateEditor({ plate }: { plate: Plate }) {
                   </label>
                 );
               })}
+              {selIds.some((id) => layout.values[id] !== undefined) && (
+                <div className="flex flex-col gap-1 rounded-md bg-foreground/5 p-2 text-xs">
+                  <span className="text-foreground/60">
+                    Ct:{" "}
+                    {selIds
+                      .filter((id) => layout.values[id] !== undefined)
+                      .slice(0, 12)
+                      .map((id) => `${id} ${layout.values[id] === null ? "Und" : layout.values[id]!.toFixed(2)}`)
+                      .join(", ")}
+                    {selIds.filter((id) => layout.values[id] !== undefined).length > 12 ? "…" : ""}
+                  </span>
+                  <label className="flex items-center gap-2">
+                    <input
+                      type="checkbox"
+                      checked={selIds.every((id) => layout.excluded.includes(id))}
+                      onChange={(e) => {
+                        const rest = layout.excluded.filter((id) => !selected.has(id));
+                        change({ ...layout, excluded: e.target.checked ? [...rest, ...selIds] : rest });
+                      }}
+                    />
+                    Exclude from analysis
+                  </label>
+                </div>
+              )}
               <Button type="button" variant="outline" size="sm" onClick={() => updateWells(selIds, () => ({}))}>
                 Clear selected wells
               </Button>
@@ -700,6 +760,16 @@ export function PlateEditor({ plate }: { plate: Plate }) {
           )}
         </div>
       </div>
+
+      {layout.purpose === "qpcr" && (
+        <QpcrPanel
+          layout={layout}
+          onChange={change}
+          onSelect={(ids) => setSelected(new Set(ids))}
+          entryId={plate.entry_id}
+          plateName={name}
+        />
+      )}
 
       {labeled > 0 && (
         <div className="flex flex-col gap-2">
@@ -753,6 +823,7 @@ export function PlateView({ plate }: { plate: Plate }) {
         <PlateSvg ref={svgRef} layout={layout} />
       </div>
       <GroupTable layout={layout} />
+      {layout.purpose === "qpcr" && <QpcrPanel layout={layout} plateName={plate.name} />}
       <div className="flex flex-wrap gap-3">
         <Button type="button" size="sm" variant="outline" onClick={() => svgRef.current && download(plate.name, "svg", "image/svg+xml", svgString(svgRef.current))}>
           Download image (SVG)

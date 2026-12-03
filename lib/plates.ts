@@ -25,7 +25,7 @@ export function wellId(r: number, c: number) {
 
 export function parseWellId(id: string): [number, number] | null {
   const m = /^([A-P])(\d{1,2})$/.exec(id);
-  if (!m) return null;
+  if (!m || Number(m[2]) < 1) return null;
   return [ROW_LETTERS.indexOf(m[1]), Number(m[2]) - 1];
 }
 
@@ -64,17 +64,38 @@ export type Well = {
 };
 export type WellField = keyof Well;
 
+export type QpcrSettings = {
+  refTargets: string[]; // housekeeping gene(s), e.g. GAPDH
+  groupBy: "sample" | "treatment"; // what defines a group to compare
+  control: string; // the group everything is relative to
+  maxSpread: number; // flag technical replicates whose Ct range is larger than this
+};
+
 export type PlateLayout = {
   format: PlateFormat;
   purpose: PlatePurpose;
   concUnit: string;
   colorBy: WellField;
   wells: Record<string, Well>;
+  values: Record<string, number | null>; // measured readout (Ct); null = undetermined / no signal
+  excluded: string[]; // wells left out of analysis
+  qpcr: QpcrSettings;
 };
+
+export const DEFAULT_QPCR: QpcrSettings = { refTargets: [], groupBy: "sample", control: "", maxSpread: 0.5 };
 
 export type Plate = { id: string; entry_id: string; name: string; layout: PlateLayout };
 
-export const DEFAULT_LAYOUT: PlateLayout = { format: 96, purpose: "general", concUnit: "", colorBy: "sample", wells: {} };
+export const DEFAULT_LAYOUT: PlateLayout = {
+  format: 96,
+  purpose: "general",
+  concUnit: "",
+  colorBy: "sample",
+  wells: {},
+  values: {},
+  excluded: [],
+  qpcr: DEFAULT_QPCR,
+};
 
 export const FIELD_LABEL: Record<WellField, string> = {
   role: "Well type",
@@ -126,7 +147,30 @@ export function normalizeLayout(input: unknown): PlateLayout {
     const clean = cleanWell(w);
     if (clean) wells[id] = clean;
   }
-  return { format, purpose, concUnit: text(l.concUnit, 20), colorBy, wells };
+  const onPlate = (id: string) => {
+    const rc = parseWellId(id);
+    return !!rc && rc[0] < rows && rc[1] < cols;
+  };
+  const values: Record<string, number | null> = {};
+  const rawValues = l.values && typeof l.values === "object" ? (l.values as Record<string, unknown>) : {};
+  for (const [id, v] of Object.entries(rawValues)) {
+    if (!onPlate(id)) continue;
+    if (v === null) values[id] = null;
+    else if (typeof v === "number" && Number.isFinite(v) && Math.abs(v) < 1e9) values[id] = v;
+  }
+  const excluded = Array.isArray(l.excluded)
+    ? [...new Set(l.excluded.filter((id): id is string => typeof id === "string" && onPlate(id)))]
+    : [];
+  const q = (l.qpcr && typeof l.qpcr === "object" ? l.qpcr : {}) as Record<string, unknown>;
+  const qpcr: QpcrSettings = {
+    refTargets: Array.isArray(q.refTargets)
+      ? q.refTargets.filter((t): t is string => typeof t === "string").map((t) => t.slice(0, 100)).slice(0, 10)
+      : [],
+    groupBy: q.groupBy === "treatment" ? "treatment" : "sample",
+    control: text(q.control),
+    maxSpread: typeof q.maxSpread === "number" && q.maxSpread > 0 && q.maxSpread <= 10 ? q.maxSpread : 0.5,
+  };
+  return { format, purpose, concUnit: text(l.concUnit, 20), colorBy, wells, values, excluded, qpcr };
 }
 
 export function isEmptyWell(w: Well | undefined) {
@@ -233,10 +277,21 @@ export function groupWells(layout: PlateLayout): WellGroup[] {
 export function layoutCsv(layout: PlateLayout) {
   const esc = (s: string) => (/[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s);
   const head = ["Well", "Row", "Column", "Well type", "Sample", "Treatment", "Target", `Concentration${layout.concUnit ? ` (${layout.concUnit})` : ""}`];
-  const lines = sortWellIds(Object.keys(layout.wells)).map((id) => {
-    const w = layout.wells[id];
+  const hasValues = Object.keys(layout.values).length > 0;
+  if (hasValues) head.push("Ct", "Excluded");
+  const ids = sortWellIds([...new Set([...Object.keys(layout.wells), ...Object.keys(layout.values)])]);
+  const lines = ids.map((id) => {
+    const w = layout.wells[id] ?? {};
     const [r, c] = parseWellId(id)!;
-    return [id, ROW_LETTERS[r], String(c + 1), ROLE_LABEL[w.role ?? "sample"], w.sample ?? "", w.treatment ?? "", w.target ?? "", w.conc === undefined ? "" : String(w.conc)]
+    return [id, ROW_LETTERS[r], String(c + 1), isEmptyWell(w) ? "" : ROLE_LABEL[w.role ?? "sample"], w.sample ?? "", w.treatment ?? "", w.target ?? "", w.conc === undefined ? "" : String(w.conc)]
+      .concat(
+        hasValues
+          ? [
+              layout.values[id] === undefined ? "" : layout.values[id] === null ? "Undetermined" : String(layout.values[id]),
+              layout.excluded.includes(id) ? "yes" : "",
+            ]
+          : [],
+      )
       .map(esc)
       .join(",");
   });

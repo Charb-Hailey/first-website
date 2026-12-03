@@ -58,3 +58,21 @@ export async function deleteDataset(id: string, entryId: string) {
   await supabase.from("entry_datasets").delete().eq("id", id);
   revalidatePath(`/notebook/${entryId}`);
 }
+
+/** Create a data table + graph from analysis results (e.g. qPCR fold changes). */
+export async function createDatasetFrom(
+  entryId: string,
+  payload: { name: unknown; data: unknown; chart: unknown },
+): Promise<{ error?: string }> {
+  const supabase = await requireUser();
+  const name = typeof payload.name === "string" ? payload.name.trim().slice(0, 200) : "";
+  const { error } = await supabase.from("entry_datasets").insert({
+    entry_id: entryId,
+    name: name || "Untitled dataset",
+    data: normalizeData(payload.data),
+    chart: normalizeChart(payload.chart),
+  });
+  if (error) return { error: error.message };
+  revalidatePath(`/notebook/${entryId}`);
+  return {};
+}

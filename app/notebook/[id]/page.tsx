@@ -8,6 +8,9 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { deleteEntry, updateEntry } from "../actions";
 import { createDataset } from "../dataset-actions";
+import { createPlate } from "../plate-actions";
+import { PlateEditor } from "@/components/plate-map";
+import { normalizeLayout, type Plate } from "@/lib/plates";
 import { linkProtocol, unlinkProtocol } from "@/app/protocols/actions";
 import { CalendarPlus, FileText } from "lucide-react";
 import { EventList } from "@/components/calendar-views";
@@ -32,6 +35,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
     { data: links },
     { data: myProtocols },
     { data: eventRows },
+    { data: rawPlates, error: platesError },
   ] = await Promise.all([
     supabase
       .from("notebook_entries")
@@ -50,6 +54,11 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       .order("created_at", { ascending: true }),
     supabase.from("protocols").select("id, title").eq("user_id", me).order("title", { ascending: true }),
     supabase.from("events").select(EVENT_COLUMNS).eq("entry_id", id).order("starts_at"),
+    supabase
+      .from("entry_plates")
+      .select("id, entry_id, name, layout")
+      .eq("entry_id", id)
+      .order("created_at", { ascending: true }),
   ]);
 
   if (!entry) notFound();
@@ -62,10 +71,17 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
     chart: normalizeChart(d.chart),
   }));
 
+  const plates: Plate[] = (rawPlates ?? []).map((p) => ({
+    id: p.id,
+    entry_id: p.entry_id,
+    name: p.name,
+    layout: normalizeLayout(p.layout),
+  }));
+
   // A friend's shared entry: read-only view.
   if (entry.user_id !== me) {
     const profiles = await getProfiles(supabase, [entry.user_id]);
-    return <SharedEntryView entry={entry} author={profiles.get(entry.user_id)} datasets={datasets} />;
+    return <SharedEntryView entry={entry} author={profiles.get(entry.user_id)} datasets={datasets} plates={plates} />;
   }
 
   const linked = (links ?? []).flatMap((l) => {
@@ -171,6 +187,33 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
           </Button>
         </div>
         <EventList events={(eventRows ?? []).map(toEvent)} empty="Nothing scheduled for this entry." />
+      </div>
+
+      <div className="flex flex-col gap-4 border-t pt-8">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <h2 className="text-lg font-semibold">Plate maps</h2>
+            <p className="text-xs text-foreground/50">
+              Plan which samples, treatments and concentrations go in each well.
+            </p>
+          </div>
+          <form action={createPlate.bind(null, entry.id)}>
+            <Button type="submit" variant="outline" size="sm">
+              + Add plate map
+            </Button>
+          </form>
+        </div>
+        {platesError && (
+          <p className="text-sm text-red-500">Couldn&apos;t load plate maps: {platesError.message}</p>
+        )}
+        {plates.map((p) => (
+          <PlateEditor key={p.id} plate={p} />
+        ))}
+        {!platesError && plates.length === 0 && (
+          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/50">
+            No plate maps yet. Add one to lay out a 6- to 384-well plate.
+          </p>
+        )}
       </div>
 
       <div className="flex flex-col gap-4 border-t pt-8">

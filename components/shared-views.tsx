@@ -1,4 +1,6 @@
 import { DatasetView } from "@/components/dataset-view";
+import { PlateView } from "@/components/plate-map";
+import type { Plate } from "@/lib/plates";
 import type { Dataset } from "@/lib/datasets";
 import { profileName, type Profile } from "@/lib/profiles";
 import { Users } from "lucide-react";
@@ -30,12 +32,15 @@ export function SharedEntryView({
   entry,
   author,
   datasets,
+  plates,
 }: {
   entry: { title: string; methods: string; results: string; body: string; created_at: string; updated_at: string };
   author: Profile | undefined;
   datasets: Dataset[];
+  plates: Plate[];
 }) {
-  const empty = !entry.methods.trim() && !entry.results.trim() && !entry.body.trim() && datasets.length === 0;
+  const empty =
+    !entry.methods.trim() && !entry.results.trim() && !entry.body.trim() && datasets.length === 0 && plates.length === 0;
   return (
     <>
       <SharedBanner author={author} what="entry" />
@@ -49,6 +54,14 @@ export function SharedEntryView({
       <Block label="Methods" text={entry.methods} />
       <Block label="Results" text={entry.results} />
       <Block label="General notes" text={entry.body} />
+      {plates.length > 0 && (
+        <div className="flex flex-col gap-4 border-t pt-6">
+          <h2 className="text-lg font-semibold">Plate maps</h2>
+          {plates.map((p) => (
+            <PlateView key={p.id} plate={p} />
+          ))}
+        </div>
+      )}
       {datasets.length > 0 && (
         <div className="flex flex-col gap-4 border-t pt-6">
           <h2 className="text-lg font-semibold">Data &amp; figures</h2>

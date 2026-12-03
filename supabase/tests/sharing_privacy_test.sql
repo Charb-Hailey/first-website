@@ -35,6 +35,7 @@ begin
   insert into public.notebook_entries (title, visibility) values ('Alice private', 'private') returning id into private_entry;
   insert into public.notebook_entries (title, visibility) values ('Alice shared', 'friends') returning id into shared_entry;
   insert into public.entry_datasets (entry_id) values (private_entry), (shared_entry);
+  insert into public.entry_plates (entry_id) values (private_entry), (shared_entry);
   insert into public.ideas (title, visibility) values ('Alice shared idea', 'friends') returning id into shared_idea;
   insert into public.ideas (title, visibility) values ('Alice private idea', 'private') returning id into private_idea;
   insert into public.idea_comments (idea_id, body) values (shared_idea, 'Alice comment') returning id into alice_comment;
@@ -93,6 +94,23 @@ begin
   if n = 0 then passed := passed + 1; report := report || E'\nPASS  friend cannot delete a shared entry';
   else failed := failed + 1; report := report || E'\nFAIL  friend deleted a shared entry'; end if;
 
+  select count(*) into n from public.entry_plates where entry_id in (private_entry, shared_entry);
+  if n = 1 then passed := passed + 1; report := report || E'\nPASS  friend sees plate maps only on the shared entry';
+  else failed := failed + 1; report := report || E'\nFAIL  friend saw ' || n || ' plate maps (expected 1)'; end if;
+
+  update public.entry_plates set name = 'hacked' where entry_id = shared_entry;
+  get diagnostics n = row_count;
+  if n = 0 then passed := passed + 1; report := report || E'\nPASS  friend cannot edit a shared plate map';
+  else failed := failed + 1; report := report || E'\nFAIL  friend edited a shared plate map'; end if;
+
+  ok := false;
+  begin
+    insert into public.entry_plates (entry_id) values (shared_entry);
+  exception when others then ok := true;
+  end;
+  if ok then passed := passed + 1; report := report || E'\nPASS  friend cannot add a plate map to someone else''s entry';
+  else failed := failed + 1; report := report || E'\nFAIL  friend added a plate map to someone else''s entry'; end if;
+
   update public.entry_datasets set name = 'hacked' where entry_id = shared_entry;
   get diagnostics n = row_count;
   if n = 0 then passed := passed + 1; report := report || E'\nPASS  friend cannot edit shared data';
@@ -143,6 +161,7 @@ begin
   select count(*) into n from public.notebook_entries where user_id = alice;
   select n + count(*) into n from public.ideas where user_id = alice;
   select n + count(*) into n from public.idea_comments where idea_id = shared_idea;
+  select n + count(*) into n from public.entry_plates where entry_id in (private_entry, shared_entry);
   if n = 0 then passed := passed + 1; report := report || E'\nPASS  stranger sees no entries, ideas, or comments';
   else failed := failed + 1; report := report || E'\nFAIL  stranger saw ' || n || ' items'; end if;
 

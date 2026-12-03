@@ -1,15 +1,13 @@
+import { SiteFooter } from "@/components/site-footer";
 import { SiteNav } from "@/components/site-nav";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 
 /** Page frame for signed-in sections: nav bar, centered content, footer. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <main className="min-h-screen flex flex-col items-center">
+    <div className="app-stage flex min-h-screen flex-col">
       <SiteNav />
-      <div className="flex-1 w-full max-w-4xl p-5 py-10">{children}</div>
-      <footer className="w-full flex items-center justify-center border-t text-xs gap-8 py-8">
-        <ThemeSwitcher />
-      </footer>
-    </main>
+      <main className="mx-auto w-full max-w-4xl flex-1 px-4 pb-20 pt-10 sm:px-6 sm:pt-14">{children}</main>
+      <SiteFooter />
+    </div>
   );
 }

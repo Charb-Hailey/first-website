@@ -1,3 +1,4 @@
+import { SectionHeading } from "@/components/section-heading";
 import { DatasetEditor } from "@/components/dataset-editor";
 import { EntryForm } from "@/components/entry-form";
 import { Button } from "@/components/ui/button";
@@ -11,6 +12,9 @@ import { createDataset } from "../dataset-actions";
 import { createPlate } from "../plate-actions";
 import { createBlot } from "../blot-actions";
 import { BlotEditor } from "@/components/blot/blot-editor";
+import { createFluor } from "../fluor-actions";
+import { FluorEditor } from "@/components/fluor/fluor-editor";
+import { normalizeFluorData, type FluorMerge } from "@/lib/fluor";
 import { normalizeBlotData, type Blot } from "@/lib/blots";
 import { PlateEditor } from "@/components/plate-map";
 import { normalizeLayout, type Plate } from "@/lib/plates";
@@ -40,6 +44,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
     { data: eventRows },
     { data: rawPlates, error: platesError },
     { data: rawBlots, error: blotsError },
+    { data: rawFluor, error: fluorError },
   ] = await Promise.all([
     supabase
       .from("notebook_entries")
@@ -65,6 +70,11 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       .order("created_at", { ascending: true }),
     supabase
       .from("entry_blots")
+      .select("id, entry_id, user_id, name, data")
+      .eq("entry_id", id)
+      .order("created_at", { ascending: true }),
+    supabase
+      .from("entry_fluor")
       .select("id, entry_id, user_id, name, data")
       .eq("entry_id", id)
       .order("created_at", { ascending: true }),
@@ -95,10 +105,30 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
     data: normalizeBlotData(b.data, b.user_id),
   }));
 
+  const fluors: FluorMerge[] = (rawFluor ?? []).map((f) => ({
+    id: f.id,
+    entry_id: f.entry_id,
+    user_id: f.user_id,
+    name: f.name,
+    data: normalizeFluorData(f.data, f.user_id),
+  }));
+  // Before supabase/migrations/0010_fluor.sql has been run, the table doesn't exist yet.
+  const fluorMissing =
+    !!fluorError && (fluorError.code === "42P01" || fluorError.code === "PGRST205" || /entry_fluor/.test(fluorError.message));
+
   // A friend's shared entry: read-only view.
   if (entry.user_id !== me) {
     const profiles = await getProfiles(supabase, [entry.user_id]);
-    return <SharedEntryView entry={entry} author={profiles.get(entry.user_id)} datasets={datasets} plates={plates} blots={blots} />;
+    return (
+      <SharedEntryView
+        entry={entry}
+        author={profiles.get(entry.user_id)}
+        datasets={datasets}
+        plates={plates}
+        blots={blots}
+        fluors={fluors}
+      />
+    );
   }
 
   const linked = (links ?? []).flatMap((l) => {
@@ -126,7 +156,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
 
       <div className="flex flex-col gap-3 border-t pt-8">
         <div>
-          <h2 className="text-lg font-semibold">Protocols followed</h2>
+          <SectionHeading glyph="entry">Protocols followed</SectionHeading>
           <p className="text-xs text-foreground/50">Link the protocols you used for this entry&apos;s methods.</p>
         </div>
         {linked.length > 0 && (
@@ -146,7 +176,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
                   Open
                 </a>
                 <form action={unlinkProtocol.bind(null, entry.id, p.id)}>
-                  <button type="submit" className="text-xs text-foreground/40 hover:text-red-500">
+                  <button type="submit" className="text-xs text-foreground/40 hover:text-destructive">
                     Unlink
                   </button>
                 </form>
@@ -192,7 +222,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex flex-col gap-3 border-t pt-8">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold">Scheduled</h2>
+            <SectionHeading glyph="plan">Scheduled</SectionHeading>
             <p className="text-xs text-foreground/50">Follow-ups, imaging days, deadlines for this entry.</p>
           </div>
           <Button asChild variant="outline" size="sm">
@@ -209,7 +239,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex flex-col gap-4 border-t pt-8">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold">Plate maps</h2>
+            <SectionHeading glyph="plate">Plate maps</SectionHeading>
             <p className="text-xs text-foreground/50">
               Plan which samples, treatments and concentrations go in each well.
             </p>
@@ -221,7 +251,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
           </form>
         </div>
         {platesError && (
-          <p className="text-sm text-red-500">Couldn&apos;t load plate maps: {platesError.message}</p>
+          <p className="text-sm text-destructive">Couldn&apos;t load plate maps: {platesError.message}</p>
         )}
         {plates.map((p) => (
           <PlateEditor key={p.id} plate={p} />
@@ -236,7 +266,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex flex-col gap-4 border-t pt-8">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold">Westerns</h2>
+            <SectionHeading glyph="blot">Westerns</SectionHeading>
             <p className="text-xs text-foreground/50">
               Plan lanes and antibodies, upload blot images, label them, and quantify bands.
             </p>
@@ -247,7 +277,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
             </Button>
           </form>
         </div>
-        {blotsError && <p className="text-sm text-red-500">Couldn&apos;t load westerns: {blotsError.message}</p>}
+        {blotsError && <p className="text-sm text-destructive">Couldn&apos;t load westerns: {blotsError.message}</p>}
         {blots.map((b) => (
           <BlotEditor key={b.id} blot={b} />
         ))}
@@ -261,7 +291,41 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       <div className="flex flex-col gap-4 border-t pt-8">
         <div className="flex items-center justify-between gap-4">
           <div>
-            <h2 className="text-lg font-semibold">Data &amp; figures</h2>
+            <SectionHeading glyph="merge">Fluorescence images</SectionHeading>
+            <p className="text-xs text-foreground/50">
+              Merge microscope channels, check for maxed-out pixels, measure line profiles and export a figure.
+            </p>
+          </div>
+          {!fluorMissing && (
+            <form action={createFluor.bind(null, entry.id)}>
+              <Button type="submit" variant="outline" size="sm">
+                + New merge
+              </Button>
+            </form>
+          )}
+        </div>
+        {fluorMissing ? (
+          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/60">
+            Fluorescence merges need a one-time database update. In Supabase, open the SQL Editor and run{" "}
+            <code className="font-data text-xs">supabase/migrations/0010_fluor.sql</code>.
+          </p>
+        ) : (
+          fluorError && <p className="text-sm text-destructive">Couldn&apos;t load fluorescence images: {fluorError.message}</p>
+        )}
+        {fluors.map((f) => (
+          <FluorEditor key={f.id} merge={f} />
+        ))}
+        {!fluorError && fluors.length === 0 && (
+          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/50">
+            No merges yet. Start one to combine DAPI, GFP, mCherry or Cy5 channel images.
+          </p>
+        )}
+      </div>
+
+      <div className="flex flex-col gap-4 border-t pt-8">
+        <div className="flex items-center justify-between gap-4">
+          <div>
+            <SectionHeading glyph="graph">Data &amp; figures</SectionHeading>
             <p className="text-xs text-foreground/50">
               Data tables with graphs that stay editable. Each one saves separately.
             </p>
@@ -273,7 +337,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
           </form>
         </div>
         {datasetsError && (
-          <p className="text-sm text-red-500">Couldn&apos;t load data tables: {datasetsError.message}</p>
+          <p className="text-sm text-destructive">Couldn&apos;t load data tables: {datasetsError.message}</p>
         )}
         {datasets.map((d) => (
           <DatasetEditor key={d.id} dataset={d} />

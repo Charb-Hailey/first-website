@@ -2,8 +2,89 @@
 @tailwind components;
 @tailwind utilities;
 
+/*
+ * Three looks, picked from the theme menu in the footer:
+ *   .dark     "Dark field"  — epifluorescence: a black field where only signal emits light (default)
+ *   .light    "Brightfield" — transmitted light: white field, data drawn in histology stain colors
+ *   .classic  "Classic"     — the original starter look, kept one switch away
+ *
+ * --data-1..4 are the colors her charts, plate maps and legends use. In dark field they are
+ * fluorophore emission colors; in brightfield they become the matching stains.
+ */
 @layer base {
-  :root {
+  :root,
+  .dark {
+    --background: 220 20% 1.6%;
+    --foreground: 216 14% 92%;
+    --card: 216 18% 4.6%;
+    --card-foreground: 216 14% 92%;
+    --popover: 216 16% 6.5%;
+    --popover-foreground: 216 14% 92%;
+    --primary: 210 20% 96%;
+    --primary-foreground: 220 20% 3%;
+    --secondary: 216 14% 9%;
+    --secondary-foreground: 216 14% 92%;
+    --muted: 216 14% 9%;
+    --muted-foreground: 215 9% 61%;
+    --accent: 216 14% 10.5%;
+    --accent-foreground: 216 14% 96%;
+    --destructive: 2 84% 63%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 216 12% 14%;
+    --input: 216 11% 19%;
+    --ring: 210 20% 92%;
+    --radius: 0.5rem;
+
+    --data-1: 218 100% 65%; /* DAPI, 461 nm */
+    --data-2: 145 73% 54%; /* GFP, 509 nm */
+    --data-3: 5 100% 61%; /* mCherry, 610 nm */
+    --data-4: 291 100% 65%; /* Cy5, shown as magenta */
+    --data-ink: 220 20% 3%; /* text on a data-colored fill */
+
+    --chart-1: var(--data-2);
+    --chart-2: var(--data-1);
+    --chart-3: var(--data-3);
+    --chart-4: var(--data-4);
+    --chart-5: 48 100% 62%;
+
+    --glow: 0.9; /* how strongly data emits light; 0 in the stain themes */
+    --font-ui: var(--font-atkinson);
+    color-scheme: dark;
+  }
+
+  .light {
+    --background: 210 14% 97%;
+    --foreground: 214 14% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 214 14% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 214 14% 9%;
+    --primary: 214 16% 11%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 210 12% 93%;
+    --secondary-foreground: 214 14% 11%;
+    --muted: 210 12% 93%;
+    --muted-foreground: 213 8% 38%;
+    --accent: 210 12% 92%;
+    --accent-foreground: 214 14% 9%;
+    --destructive: 352 72% 44%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 213 12% 86%;
+    --input: 213 11% 80%;
+    --ring: 214 16% 11%;
+
+    --data-1: 243 44% 42%; /* hematoxylin */
+    --data-2: 162 63% 30%; /* fast green */
+    --data-3: 339 66% 52%; /* eosin */
+    --data-4: 28 52% 36%; /* DAB */
+    --data-ink: 0 0% 100%;
+
+    --glow: 0;
+    color-scheme: light;
+  }
+
+  /* The original look, as it was before the redesign. */
+  .classic {
     --background: 0 0% 100%;
     --foreground: 0 0% 3.9%;
     --card: 0 0% 100%;
@@ -23,38 +104,22 @@
     --border: 0 0% 89.8%;
     --input: 0 0% 89.8%;
     --ring: 0 0% 3.9%;
+    --radius: 0.5rem;
+
+    --data-1: 243 75% 59%;
+    --data-2: 173 58% 39%;
+    --data-3: 12 76% 61%;
+    --data-4: 280 65% 60%;
+    --data-ink: 0 0% 100%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
     --chart-3: 197 37% 24%;
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
-    --radius: 0.5rem;
-  }
-  .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --destructive: 0 62.8% 30.6%;
-    --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
-    --chart-1: 220 70% 50%;
-    --chart-2: 160 60% 45%;
-    --chart-3: 30 80% 55%;
-    --chart-4: 280 65% 60%;
-    --chart-5: 340 75% 55%;
+
+    --glow: 0;
+    --font-ui: var(--font-geist);
+    color-scheme: light;
   }
 }
 
@@ -62,7 +127,288 @@
   * {
     @apply border-border;
   }
+
+  html {
+    font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+    -webkit-text-size-adjust: 100%;
+    scrollbar-color: hsl(var(--input)) hsl(var(--background));
+  }
+
   body {
     @apply bg-background text-foreground;
+    font-feature-settings: "kern";
+    text-rendering: optimizeLegibility;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+    letter-spacing: -0.02em;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
+  ::selection {
+    background: hsl(var(--data-2) / 0.32);
+    color: hsl(var(--foreground));
+  }
+
+  input,
+  textarea,
+  select {
+    caret-color: hsl(var(--data-2));
+  }
+
+  .classic input,
+  .classic textarea,
+  .classic select {
+    caret-color: auto;
+  }
+
+  :focus-visible {
+    outline: 2px solid hsl(var(--ring));
+    outline-offset: 2px;
+  }
+
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: from-font;
+  }
+
+  /* Numbers in tables line up. */
+  table {
+    font-variant-numeric: tabular-nums;
+  }
+
+  select option {
+    background: hsl(var(--popover));
+    color: hsl(var(--popover-foreground));
+  }
+
+  input[type="range"] {
+    accent-color: hsl(var(--foreground));
+  }
+
+  input[type="checkbox"],
+  input[type="radio"] {
+    accent-color: hsl(var(--foreground));
+  }
+}
+
+/* Dark field: chart marks and filled plate wells emit light in their own color (set as --glow). */
+.dark .chart-emit [style*="--glow"],
+.dark .plate-emit [style*="--glow"] {
+  filter: drop-shadow(0 0 5px var(--glow));
+}
+
+/* ---------- Instrument materials ---------- */
+
+/* Stray excitation light pooling at the edges of the stage, the way a dark room glows near the scope. */
+.app-stage {
+  background:
+    radial-gradient(120% 55% at 0% 0%, hsl(var(--data-1) / calc(0.075 * var(--glow))), transparent 60%),
+    radial-gradient(90% 45% at 100% 100%, hsl(var(--data-2) / calc(0.06 * var(--glow))), transparent 65%),
+    hsl(var(--background));
+  background-attachment: fixed;
+}
+
+/* Top bar: dark glass with a lit top edge. */
+.nav-bar {
+  background: hsl(var(--background) / 0.72);
+  backdrop-filter: blur(18px) saturate(1.3);
+  -webkit-backdrop-filter: blur(18px) saturate(1.3);
+  box-shadow: inset 0 -1px 0 hsl(var(--foreground) / 0.04), 0 10px 30px -24px rgb(0 0 0 / 0.9);
+}
+
+/* Section switcher: a recessed track with an ink chip on the current place. */
+.nav-places {
+  background: hsl(var(--foreground) / 0.045);
+  border: 1px solid hsl(var(--foreground) / 0.07);
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.35);
+}
+.light .nav-places,
+.classic .nav-places {
+  box-shadow: inset 0 1px 2px rgb(20 24 30 / 0.08);
+}
+.nav-place[aria-current="page"] {
+  background: hsl(var(--foreground));
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.35),
+    0 2px 10px hsl(var(--foreground) / calc(0.1 + 0.18 * var(--glow))),
+    0 1px 2px rgb(0 0 0 / 0.3);
+}
+.nav-place:not([aria-current="page"]):hover {
+  background: hsl(var(--foreground) / 0.06);
+}
+
+/* Raised surfaces are slide glass: a lit top edge, a soft fall-off beneath. */
+.glass,
+[data-surface="card"] {
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / calc(0.03 + 0.03 * var(--glow))),
+    0 1px 2px rgb(0 0 0 / 0.25),
+    0 22px 44px -32px rgb(0 0 0 / 0.75);
+}
+
+.light .glass,
+.light [data-surface="card"],
+.classic .glass,
+.classic [data-surface="card"] {
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.9),
+    0 1px 2px rgb(20 24 30 / 0.06),
+    0 16px 36px -28px rgb(20 24 30 / 0.28);
+}
+
+/* Inputs are wells: recessed into the surface. */
+input:not([type="range"]):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]),
+textarea,
+select {
+  box-shadow: inset 0 1px 2px rgb(0 0 0 / calc(0.06 + 0.3 * var(--glow)));
+}
+
+/* Excitation light that follows the pointer across a list (set by <Illuminate>). */
+.illuminate {
+  position: relative;
+  isolation: isolate;
+}
+.illuminate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  opacity: var(--illum, 0);
+  transition: opacity 300ms ease-out;
+  background: radial-gradient(
+    280px circle at var(--mx, 50%) var(--my, 50%),
+    hsl(var(--data-2) / calc(0.04 + 0.07 * var(--glow))),
+    transparent 70%
+  );
+}
+
+/* ---------- Home specimen ---------- */
+
+/* Text legibility over the live field: darkest where the words sit. */
+.hero-scrim {
+  background:
+    radial-gradient(85% 70% at 0% 100%, hsl(var(--background) / 0.9) 0%, hsl(var(--background) / 0.55) 42%, transparent 72%),
+    radial-gradient(40% 50% at 100% 100%, hsl(var(--background) / 0.7) 0%, transparent 100%),
+    linear-gradient(to top, hsl(var(--background) / 0.7) 0%, transparent 34%),
+    linear-gradient(to bottom, hsl(var(--background) / 0.65) 0%, transparent 13%);
+}
+
+/* The title carries a hair of channel misregistration, like every real merge. */
+.dark .hero-title {
+  text-shadow:
+    -0.012em 0 0 hsl(var(--data-1) / 0.55),
+    0.012em 0 0 hsl(var(--data-3) / 0.5),
+    0 0 0.45em hsl(var(--foreground) / 0.12);
+}
+
+/* The words sit on the near focal plane: as scrolling racks focus deeper, they go soft with it. */
+.near-plane {
+  filter: blur(calc(var(--rack, 0) * 9px));
+  opacity: calc(1 - var(--rack, 0) * 0.9);
+  transform: translateY(calc(var(--rack, 0) * -24px));
+}
+
+/* Instrument glass: the control panel over the specimen. */
+.specimen-panel {
+  background: hsl(var(--background) / 0.6);
+  border: 1px solid hsl(var(--foreground) / 0.1);
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.06),
+    0 24px 48px -28px rgb(0 0 0 / 0.85);
+  backdrop-filter: blur(16px) saturate(1.25);
+  -webkit-backdrop-filter: blur(16px) saturate(1.25);
+}
+.light .specimen-panel,
+.classic .specimen-panel {
+  box-shadow:
+    inset 0 1px 0 hsl(0 0% 100% / 0.8),
+    0 18px 40px -26px rgb(20 20 40 / 0.35);
+}
+
+/* Focus knob: a graduated track, like the fine-focus scale on a stand. */
+.focus-knob {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 18px;
+  background:
+    repeating-linear-gradient(to right, hsl(var(--foreground) / 0.35) 0 1px, transparent 1px 10%) center / 100% 7px no-repeat,
+    linear-gradient(hsl(var(--foreground) / 0.18), hsl(var(--foreground) / 0.18)) center / 100% 1px no-repeat;
+  cursor: ew-resize;
+}
+.focus-knob::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 999px;
+  background: hsl(var(--foreground));
+  box-shadow: 0 0 0 4px hsl(var(--background) / 0.85), 0 0 14px hsl(var(--foreground) / calc(var(--glow) * 0.5));
+  transition: transform 150ms ease-out;
+}
+.focus-knob::-moz-range-thumb {
+  width: 14px;
+  height: 14px;
+  border: 0;
+  border-radius: 999px;
+  background: hsl(var(--foreground));
+  box-shadow: 0 0 0 4px hsl(var(--background) / 0.85);
+}
+.focus-knob:active::-webkit-slider-thumb {
+  transform: scale(1.18);
+}
+
+/* Brand mark: emitted light adds; stains multiply. */
+.brand-mark circle {
+  mix-blend-mode: screen;
+}
+.light .brand-mark circle,
+.classic .brand-mark circle {
+  mix-blend-mode: multiply;
+}
+
+@layer utilities {
+  /* Measured numbers: Ct values, µm, r, p. */
+  .font-data {
+    font-family: var(--font-atkinson-mono), ui-monospace, monospace;
+    font-variant-numeric: tabular-nums slashed-zero;
+    letter-spacing: -0.01em;
+  }
+
+  /* Data that emits light in dark field (a soft halo in its own color), flat in the stain themes. */
+  .emit {
+    filter: drop-shadow(0 0 calc(6px * var(--glow)) currentColor);
+  }
+}
+
+/*
+ * Page arrival: each page comes into focus once, like pulling focus on the scope.
+ * Content is visible from the first frame; only sharpness animates.
+ */
+@keyframes focus-pull {
+  from {
+    filter: blur(7px);
+    transform: scale(1.006);
+  }
+  to {
+    filter: blur(0);
+    transform: none;
+  }
+}
+
+.focus-pull {
+  /* "backwards" so nothing lingers afterwards: a leftover filter would trap fixed-position children. */
+  animation: focus-pull 520ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .focus-pull {
+    animation: none;
   }
 }

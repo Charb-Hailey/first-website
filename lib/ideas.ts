@@ -8,9 +8,9 @@ export const STATUS_LABEL: Record<IdeaStatus, string> = {
 };
 
 export const STATUS_STYLE: Record<IdeaStatus, string> = {
-  someday: "bg-slate-500/10 text-slate-600 dark:text-slate-300",
-  planned: "bg-blue-500/10 text-blue-700 dark:text-blue-300",
-  tried: "bg-green-500/10 text-green-700 dark:text-green-300",
+  someday: "bg-muted text-muted-foreground",
+  planned: "bg-data-1/15 text-data-1",
+  tried: "bg-data-2/15 text-data-2",
 };
 
 export function isStatus(v: unknown): v is IdeaStatus {

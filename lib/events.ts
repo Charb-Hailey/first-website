@@ -11,10 +11,10 @@ export const KIND_LABEL: Record<EventKind, string> = {
 };
 
 export const KIND_STYLE: Record<EventKind, string> = {
-  experiment: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
-  deadline: "bg-red-500/15 text-red-700 dark:text-red-300 border-red-500/30",
-  meeting: "bg-amber-500/15 text-amber-800 dark:text-amber-300 border-amber-500/30",
-  reminder: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
+  experiment: "bg-data-2/15 text-data-2 border-data-2/35",
+  deadline: "bg-data-3/15 text-data-3 border-data-3/35",
+  meeting: "bg-data-1/15 text-data-1 border-data-1/35",
+  reminder: "bg-data-4/15 text-data-4 border-data-4/35",
 };
 
 export function isKind(v: unknown): v is EventKind {

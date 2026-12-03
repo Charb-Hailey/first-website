@@ -197,7 +197,7 @@ export function QpcrPanel({
               </Button>
             )}
           </div>
-          {typeof preview === "string" && <p className="text-xs text-red-500">{preview}</p>}
+          {typeof preview === "string" && <p className="text-xs text-destructive">{preview}</p>}
           {preview && typeof preview === "object" && (
             <div className="flex flex-col gap-2 rounded-md bg-foreground/5 p-2 text-xs">
               <p>

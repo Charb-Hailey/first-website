@@ -19,7 +19,7 @@ function Status({ state }: { state: IdeaFormState }) {
   return (
     <>
       {state.message && <span className="text-sm text-foreground/60">{state.message}</span>}
-      {state.error && <span className="text-sm text-red-500">{state.error}</span>}
+      {state.error && <span className="text-sm text-destructive">{state.error}</span>}
     </>
   );
 }

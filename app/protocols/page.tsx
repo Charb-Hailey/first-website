@@ -1,3 +1,4 @@
+import { SpecimenBanner } from "@/components/specimen-banner";
 import { ProtocolUpload } from "@/components/protocol-upload";
 import { Input } from "@/components/ui/input";
 import { fileKind, formatBytes } from "@/lib/protocols";
@@ -39,7 +40,7 @@ async function ProtocolList({ searchParams }: { searchParams: SearchParams }) {
     supabase.from("protocols").select("tags"),
   ]);
 
-  if (error) return <p className="text-sm text-red-500">Couldn&apos;t load protocols: {error.message}</p>;
+  if (error) return <p className="text-sm text-destructive">Couldn&apos;t load protocols: {error.message}</p>;
 
   const tagList = [...new Set((allTags ?? []).flatMap((r) => r.tags as string[]))].sort();
 
@@ -112,12 +113,11 @@ async function ProtocolList({ searchParams }: { searchParams: SearchParams }) {
 export default function ProtocolsPage({ searchParams }: { searchParams: SearchParams }) {
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Protocols</h1>
-        <p className="text-sm text-foreground/60">
-          Your saved protocols. Files are private — only you can open them.
-        </p>
-      </div>
+      <SpecimenBanner
+        seed={3}
+        title="Protocols"
+        description="Your saved protocols. Files are private: only you can open them."
+      />
       <ProtocolUpload />
       <Suspense fallback={<p className="text-sm text-foreground/50">Loading protocols…</p>}>
         <ProtocolList searchParams={searchParams} />

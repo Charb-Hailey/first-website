@@ -1,3 +1,4 @@
+import { SpecimenBanner } from "@/components/specimen-banner";
 import { AddFriendForm, ProfileForm } from "@/components/friend-forms";
 import { Button } from "@/components/ui/button";
 import { getProfiles, profileName, type Profile } from "@/lib/profiles";
@@ -101,7 +102,7 @@ async function FriendsContent() {
     <div className="grid gap-8 lg:grid-cols-[1fr_18rem]">
       <div className="flex flex-col gap-6 min-w-0">
         {incoming.length > 0 && (
-          <div className="flex flex-col gap-2 rounded-lg border border-blue-500/40 bg-blue-500/5 p-4">
+          <div className="flex flex-col gap-2 rounded-lg border border-data-1/40 bg-data-1/5 p-4">
             <h2 className="font-semibold">Friend requests</h2>
             {incoming.map((f) => (
               <div key={f.requester} className="flex flex-wrap items-center gap-3 text-sm">
@@ -187,7 +188,7 @@ async function FriendsContent() {
                 <li key={other(f)} className="flex items-center gap-2">
                   <Who p={profiles.get(other(f))} />
                   <form action={removeFriendship.bind(null, other(f))} className="ml-auto">
-                    <button type="submit" className="text-xs text-foreground/40 hover:text-red-500">
+                    <button type="submit" className="text-xs text-foreground/40 hover:text-destructive">
                       Remove
                     </button>
                   </form>
@@ -205,7 +206,7 @@ async function FriendsContent() {
                 <li key={f.addressee} className="flex items-center gap-2">
                   <Who p={profiles.get(f.addressee)} />
                   <form action={removeFriendship.bind(null, f.addressee)} className="ml-auto">
-                    <button type="submit" className="text-xs text-foreground/40 hover:text-red-500">
+                    <button type="submit" className="text-xs text-foreground/40 hover:text-destructive">
                       Cancel
                     </button>
                   </form>
@@ -222,10 +223,11 @@ async function FriendsContent() {
 export default function FriendsPage() {
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold">Friends</h1>
-        <p className="text-sm text-foreground/60">See what friends share, and manage who can see what you share.</p>
-      </div>
+      <SpecimenBanner
+        seed={5}
+        title="Friends"
+        description="See what friends share, and manage who can see what you share."
+      />
       <Suspense fallback={<p className="text-sm text-foreground/50">Loading…</p>}>
         <FriendsContent />
       </Suspense>

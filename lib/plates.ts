@@ -194,7 +194,7 @@ export function fieldValue(w: Well | undefined, field: WellField): string {
 
 // Colorblind-friendly categorical palette (Okabe–Ito + extras).
 const PALETTE = [
-  "#4f46e5", "#e69f00", "#56b4e9", "#009e73", "#d55e00", "#cc79a7", "#0072b2", "#b59f00",
+  "#4c8dff", "#e69f00", "#56b4e9", "#009e73", "#d55e00", "#cc79a7", "#0072b2", "#b59f00",
   "#7c3aed", "#14b8a6", "#ef4444", "#84cc16", "#f472b6", "#64748b", "#a16207", "#0ea5e9",
 ];
 
@@ -217,10 +217,10 @@ export function colorMap(layout: PlateLayout): Map<string, string> {
   }
   if (field === "role") {
     const roleColor: Record<string, string> = {
-      Sample: "#4f46e5", Standard: "#e69f00", "Positive control": "#009e73",
+      Sample: "#4c8dff", Standard: "#e69f00", "Positive control": "#009e73",
       "Negative control": "#d55e00", "No template (NTC)": "#64748b", Blank: "#94a3b8",
     };
-    for (const v of values.keys()) out.set(v, roleColor[v] ?? "#4f46e5");
+    for (const v of values.keys()) out.set(v, roleColor[v] ?? "#4c8dff");
     return out;
   }
   [...values.keys()].forEach((v, i) => out.set(v, PALETTE[i % PALETTE.length]));

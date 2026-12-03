@@ -97,7 +97,7 @@ export function BlotQuantPanel({
       </p>
     );
   }
-  if (error) return <p className="text-sm text-red-500">Couldn&apos;t read the image: {error}</p>;
+  if (error) return <p className="text-sm text-destructive">Couldn&apos;t read the image: {error}</p>;
   if (!result) return <p className="text-sm text-foreground/50">Measuring bands…</p>;
 
   const lanes = data.plan.lanes;

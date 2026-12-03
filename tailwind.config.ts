@@ -44,6 +44,13 @@ export default {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",
         ring: "hsl(var(--ring))",
+        data: {
+          "1": "hsl(var(--data-1) / <alpha-value>)",
+          "2": "hsl(var(--data-2) / <alpha-value>)",
+          "3": "hsl(var(--data-3) / <alpha-value>)",
+          "4": "hsl(var(--data-4) / <alpha-value>)",
+          ink: "hsl(var(--data-ink) / <alpha-value>)",
+        },
         chart: {
           "1": "hsl(var(--chart-1))",
           "2": "hsl(var(--chart-2))",
@@ -51,6 +58,10 @@ export default {
           "4": "hsl(var(--chart-4))",
           "5": "hsl(var(--chart-5))",
         },
+      },
+      fontFamily: {
+        sans: ["var(--font-ui)", "ui-sans-serif", "system-ui", "sans-serif"],
+        data: ["var(--font-atkinson-mono)", "ui-monospace", "monospace"],
       },
       borderRadius: {
         lg: "var(--radius)",

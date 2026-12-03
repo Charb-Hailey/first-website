@@ -126,7 +126,7 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
       ref={ref}
       viewBox={`0 0 ${plateW + 4} ${height}`}
       width={plateW + 4}
-      className="h-auto max-w-full select-none text-foreground outline-none"
+      className="plate-emit h-auto max-w-full select-none text-foreground outline-none"
       style={{ touchAction: onPointerDown ? "none" : undefined, fontFamily: "system-ui, sans-serif" }}
       tabIndex={onPointerDown ? 0 : undefined}
       onPointerDown={onPointerDown}
@@ -178,6 +178,7 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
                 cy={cy}
                 r={cell * 0.42}
                 fill={fill}
+                style={fill.startsWith("#") ? ({ "--glow": fill } as React.CSSProperties) : undefined}
                 stroke="currentColor"
                 strokeOpacity={w?.role ? 0.8 : fill === "none" ? 0.3 : 0.15}
                 strokeWidth={w?.role ? 2 : 1}
@@ -513,7 +514,7 @@ export function PlateEditor({ plate }: { plate: Plate }) {
   const labeled = Object.keys(layout.wells).length;
 
   return (
-    <section className="flex flex-col gap-5 rounded-lg border p-4 sm:p-5">
+    <section className="flex flex-col gap-5 glass rounded-xl border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <Input
           value={name}
@@ -528,7 +529,7 @@ export function PlateEditor({ plate }: { plate: Plate }) {
         />
         <div className="ml-auto flex items-center gap-3">
           {status.ok && !dirty && <span className="text-xs text-foreground/60">{status.ok}</span>}
-          {status.error && <span className="text-xs text-red-500">{status.error}</span>}
+          {status.error && <span className="text-xs text-destructive">{status.error}</span>}
           {dirty && <span className="text-xs text-amber-600">Unsaved changes</span>}
           <Button size="sm" onClick={save} disabled={saving || !dirty}>
             {saving ? "Saving…" : "Save"}
@@ -800,7 +801,7 @@ export function PlateEditor({ plate }: { plate: Plate }) {
           variant="ghost"
           onClick={remove}
           disabled={deleting}
-          className="ml-auto text-red-600 hover:text-red-600"
+          className="ml-auto text-destructive hover:text-destructive"
         >
           {deleting ? "Deleting…" : "Delete plate"}
         </Button>
@@ -815,7 +816,7 @@ export function PlateView({ plate }: { plate: Plate }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const { layout } = plate;
   return (
-    <section className="flex flex-col gap-4 rounded-lg border p-4 sm:p-5">
+    <section className="flex flex-col gap-4 glass rounded-xl border bg-card p-4 sm:p-6">
       <h3 className="font-semibold">
         {plate.name} <span className="text-xs font-normal text-foreground/50">· {layout.format}-well · {PURPOSE_LABEL[layout.purpose]}</span>
       </h3>

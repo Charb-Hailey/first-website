@@ -63,7 +63,7 @@ export function BlotEditor({ blot }: { blot: Blot }) {
   }
 
   return (
-    <section className="flex flex-col gap-4 rounded-lg border p-4 sm:p-5">
+    <section className="flex flex-col gap-4 glass rounded-xl border bg-card p-4 sm:p-6">
       <div className="flex flex-wrap items-center gap-3">
         <Input
           value={name}
@@ -78,7 +78,7 @@ export function BlotEditor({ blot }: { blot: Blot }) {
         />
         <div className="ml-auto flex items-center gap-3">
           {status.ok && !dirty && <span className="text-xs text-foreground/60">{status.ok}</span>}
-          {status.error && <span className="text-xs text-red-500">{status.error}</span>}
+          {status.error && <span className="text-xs text-destructive">{status.error}</span>}
           {dirty && <span className="text-xs text-amber-600">Unsaved changes</span>}
           <Button size="sm" onClick={() => save()} disabled={saving || !dirty}>
             {saving ? "Saving…" : "Save"}
@@ -103,7 +103,7 @@ export function BlotEditor({ blot }: { blot: Blot }) {
       )}
 
       <div className="flex border-t pt-4">
-        <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={deleting} className="ml-auto text-red-600 hover:text-red-600">
+        <Button type="button" size="sm" variant="ghost" onClick={remove} disabled={deleting} className="ml-auto text-destructive hover:text-destructive">
           {deleting ? "Deleting…" : "Delete western"}
         </Button>
       </div>
@@ -114,7 +114,7 @@ export function BlotEditor({ blot }: { blot: Blot }) {
 export function BlotView({ blot }: { blot: Blot }) {
   const [tab, setTab] = useState<Tab>(blot.data.images.length ? "images" : "plan");
   return (
-    <section className="flex flex-col gap-4 rounded-lg border p-4 sm:p-5">
+    <section className="flex flex-col gap-4 glass rounded-xl border bg-card p-4 sm:p-6">
       <h3 className="font-semibold">{blot.name}</h3>
       <Tabs tab={tab} setTab={setTab} counts={{ images: blot.data.images.length }} />
       {tab === "plan" && <BlotPlanEditor plan={blot.data.plan} />}

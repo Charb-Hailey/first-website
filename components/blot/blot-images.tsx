@@ -254,7 +254,7 @@ function Annotator({
                     className="h-7 min-w-0 flex-1 rounded border border-input bg-transparent px-2"
                     aria-label="Band target"
                   />
-                  <button type="button" className="text-foreground/40 hover:text-red-500" onClick={() => onChange({ ...img, bands: img.bands.filter((x) => x.id !== b.id) })}>
+                  <button type="button" className="text-foreground/40 hover:text-destructive" onClick={() => onChange({ ...img, bands: img.bands.filter((x) => x.id !== b.id) })}>
                     Remove
                   </button>
                 </div>
@@ -332,13 +332,13 @@ function ImagePanel({
             Download figure (PNG)
           </Button>
           {onRemove && (
-            <Button type="button" size="sm" variant="ghost" className="text-red-600 hover:text-red-600" onClick={onRemove}>
+            <Button type="button" size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={onRemove}>
               Remove image
             </Button>
           )}
         </div>
       </div>
-      {error && <p className="text-sm text-red-500">Couldn&apos;t load this image: {error}</p>}
+      {error && <p className="text-sm text-destructive">Couldn&apos;t load this image: {error}</p>}
       {onChange && <Annotator img={img} plan={plan} url={url} onChange={onChange} />}
       <div className="flex flex-col gap-1">
         {onChange && <span className="text-xs text-foreground/60">Figure preview</span>}
@@ -456,7 +456,7 @@ export function BlotImages({
           </>
         )}
       </div>
-      {error && <p className="text-red-500">{error}</p>}
+      {error && <p className="text-destructive">{error}</p>}
       {!images.length && (
         <p className="rounded-lg border border-dashed p-6 text-center text-foreground/50">
           {onChange

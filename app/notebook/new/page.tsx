@@ -8,7 +8,7 @@ export default function NewEntryPage() {
       <Link href="/notebook" className="text-sm text-foreground/60 hover:text-foreground">
         ← Back to notebook
       </Link>
-      <h1 className="text-2xl font-bold">New entry</h1>
+      <h1 className="text-3xl font-extrabold tracking-[-0.025em]">New entry</h1>
       <EntryForm action={createEntry} submitLabel="Create entry" />
       <p className="text-xs text-foreground/50">
         After you create the entry, you can add data tables and graphs to it.

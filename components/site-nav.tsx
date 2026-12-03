@@ -13,10 +13,13 @@ export function SiteNav() {
             Lab Notebook
           </Link>
           <Link href="/notebook" className="text-foreground/70 hover:text-foreground">
-            My notebook
+            Notebook
           </Link>
           <Link href="/ideas" className="text-foreground/70 hover:text-foreground">
             Ideas
+          </Link>
+          <Link href="/protocols" className="text-foreground/70 hover:text-foreground">
+            Protocols
           </Link>
         </div>
         {!hasEnvVars ? (

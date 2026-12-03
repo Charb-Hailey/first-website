@@ -8,6 +8,8 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { deleteEntry, updateEntry } from "../actions";
 import { createDataset } from "../dataset-actions";
+import { linkProtocol, unlinkProtocol } from "@/app/protocols/actions";
+import { FileText } from "lucide-react";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -19,7 +21,12 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
   const { data: claims } = await supabase.auth.getClaims();
   if (!claims?.claims) redirect("/auth/login");
 
-  const [{ data: entry }, { data: rawDatasets, error: datasetsError }] = await Promise.all([
+  const [
+    { data: entry },
+    { data: rawDatasets, error: datasetsError },
+    { data: links },
+    { data: myProtocols },
+  ] = await Promise.all([
     supabase
       .from("notebook_entries")
       .select("id, title, methods, results, body, created_at, updated_at")
@@ -30,9 +37,22 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       .select("id, entry_id, name, data, chart")
       .eq("entry_id", id)
       .order("created_at", { ascending: true }),
+    supabase
+      .from("entry_protocols")
+      .select("protocols(id, title, file_name, mime_type)")
+      .eq("entry_id", id)
+      .order("created_at", { ascending: true }),
+    supabase.from("protocols").select("id, title").order("title", { ascending: true }),
   ]);
 
   if (!entry) notFound();
+
+  const linked = (links ?? []).flatMap((l) => {
+    const p = l.protocols as unknown as { id: string; title: string; file_name: string; mime_type: string } | null;
+    return p ? [p] : [];
+  });
+  const linkedIds = new Set(linked.map((p) => p.id));
+  const linkable = (myProtocols ?? []).filter((p) => !linkedIds.has(p.id));
 
   const datasets: Dataset[] = (rawDatasets ?? []).map((d) => ({
     id: d.id,
@@ -56,6 +76,71 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
         defaultBody={entry.body}
         submitLabel="Save"
       />
+
+      <div className="flex flex-col gap-3 border-t pt-8">
+        <div>
+          <h2 className="text-lg font-semibold">Protocols followed</h2>
+          <p className="text-xs text-foreground/50">Link the protocols you used for this entry&apos;s methods.</p>
+        </div>
+        {linked.length > 0 && (
+          <ul className="flex flex-col divide-y rounded-lg border">
+            {linked.map((p) => (
+              <li key={p.id} className="flex items-center gap-3 p-3 text-sm">
+                <FileText size={16} className="shrink-0 text-foreground/40" />
+                <Link href={`/protocols/${p.id}`} className="flex-1 min-w-0 truncate hover:underline">
+                  {p.title}
+                </Link>
+                <a
+                  href={`/protocols/${p.id}/file`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-foreground/70 hover:text-foreground"
+                >
+                  Open
+                </a>
+                <form action={unlinkProtocol.bind(null, entry.id, p.id)}>
+                  <button type="submit" className="text-xs text-foreground/40 hover:text-red-500">
+                    Unlink
+                  </button>
+                </form>
+              </li>
+            ))}
+          </ul>
+        )}
+        {linkable.length > 0 ? (
+          <form action={linkProtocol.bind(null, entry.id)} className="flex flex-wrap items-center gap-2">
+            <select
+              name="protocol_id"
+              required
+              defaultValue=""
+              className="h-9 min-w-0 flex-1 max-w-sm rounded-md border border-input bg-transparent px-2 text-sm shadow-sm"
+              aria-label="Protocol to link"
+            >
+              <option value="" disabled>
+                Choose a protocol…
+              </option>
+              {linkable.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.title}
+                </option>
+              ))}
+            </select>
+            <Button type="submit" variant="outline" size="sm">
+              Link protocol
+            </Button>
+          </form>
+        ) : (
+          (myProtocols ?? []).length === 0 && (
+            <p className="text-sm text-foreground/50">
+              No protocols yet.{" "}
+              <Link href="/protocols" className="underline">
+                Upload one
+              </Link>{" "}
+              to link it here.
+            </p>
+          )
+        )}
+      </div>
 
       <div className="flex flex-col gap-4 border-t pt-8">
         <div className="flex items-center justify-between gap-4">

@@ -1,5 +1,7 @@
 // Shared types and helpers for data tables + graphs (used on server and client).
 
+import type { CompareMode, StatsTest } from "@/lib/stats";
+
 export type DataColumn = { name: string; values: (number | null)[] };
 export type DatasetData = { columns: DataColumn[] };
 
@@ -16,6 +18,9 @@ export type ChartSettings = {
   connectLines: boolean; // XY only
   yFromZero: boolean;
   color: string;
+  statsTest: StatsTest;
+  statsCompare: CompareMode;
+  showStars: boolean;
 };
 
 export type Dataset = {
@@ -39,7 +44,12 @@ export const DEFAULT_CHART: ChartSettings = {
   connectLines: true,
   yFromZero: true,
   color: "#4f46e5",
+  statsTest: "auto",
+  statsCompare: "all",
+  showStars: true,
 };
+
+const STATS_TESTS: StatsTest[] = ["auto", "welch", "student", "paired", "mannwhitney", "anova", "kruskal", "none"];
 
 export const DEFAULT_DATA: DatasetData = {
   columns: [
@@ -67,6 +77,9 @@ export function normalizeChart(input: unknown): ChartSettings {
     connectLines: c.connectLines !== false,
     yFromZero: c.yFromZero !== false,
     color: typeof c.color === "string" && HEX.test(c.color) ? c.color : DEFAULT_CHART.color,
+    statsTest: STATS_TESTS.includes(c.statsTest as StatsTest) ? (c.statsTest as StatsTest) : "auto",
+    statsCompare: c.statsCompare === "control" ? "control" : "all",
+    showStars: c.showStars !== false,
   };
 }
 

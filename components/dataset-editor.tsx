@@ -14,6 +14,8 @@ import {
   type Dataset,
   type DatasetData,
 } from "@/lib/datasets";
+import { runStats } from "@/lib/stats";
+import { DatasetStats } from "@/components/dataset-stats";
 import { useMemo, useRef, useState, useTransition } from "react";
 
 type EditColumn = { name: string; cells: string[] };
@@ -55,6 +57,10 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
   const chartRef = useRef<DatasetChartHandle>(null);
 
   const data = useMemo(() => toData(cols), [cols]);
+  const stats = useMemo(
+    () => runStats(data.columns, chart.statsTest, chart.statsCompare),
+    [data, chart.statsTest, chart.statsCompare],
+  );
   const rows = rowCount(cols);
   const isXY = chart.type === "xy";
 
@@ -416,7 +422,10 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
       </div>
 
       {/* Graph */}
-      <DatasetChart ref={chartRef} data={data} chart={chart} />
+      <DatasetChart ref={chartRef} data={data} chart={chart} stats={chart.type === "xy" ? undefined : stats} />
+
+      {/* Statistics */}
+      {!isXY && <DatasetStats data={data} chart={chart} result={stats} onChange={setChartField} />}
 
       <div className="flex flex-wrap items-center gap-3 border-t pt-4">
         <Button type="button" size="sm" variant="outline" onClick={downloadSvg}>

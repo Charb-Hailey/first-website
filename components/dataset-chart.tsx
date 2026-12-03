@@ -1,14 +1,15 @@
 "use client";
 
 import { columnStats, type ChartSettings, type DatasetData } from "@/lib/datasets";
+import type { StatsResult } from "@/lib/stats";
 import * as Plot from "@observablehq/plot";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
 
 export type DatasetChartHandle = { getSvg: () => SVGSVGElement | null };
 
-type Props = { data: DatasetData; chart: ChartSettings };
+type Props = { data: DatasetData; chart: ChartSettings; stats?: StatsResult };
 
-function buildPlot(data: DatasetData, chart: ChartSettings, width: number) {
+function buildPlot(data: DatasetData, chart: ChartSettings, width: number, stats?: StatsResult) {
   const cols = data.columns;
   const common = {
     width,
@@ -46,57 +47,131 @@ function buildPlot(data: DatasetData, chart: ChartSettings, width: number) {
   }
 
   // Grouped (column) data: bar chart or dot plot with mean ± error.
+  // Groups sit at x = 0, 1, 2… so points can be spread out and brackets drawn between groups.
   const names = cols.map((c) => c.name);
-  const summaries = cols.flatMap((col) => {
+  const summaries = cols.flatMap((col, i) => {
     const s = columnStats(col.values);
     if (!s) return [];
     const err = chart.errorBar === "sd" ? s.sd : chart.errorBar === "sem" ? s.sem : 0;
-    return [{ group: col.name, mean: s.mean, lo: s.mean - err, hi: s.mean + err }];
+    return [{ x: i, mean: s.mean, lo: s.mean - err, hi: s.mean + err }];
   });
   if (!summaries.length) return null;
 
-  const points = cols.flatMap((col) =>
-    col.values.flatMap((v) => (v == null ? [] : [{ group: col.name, value: v }])),
-  );
+  // Spread points sideways (evenly, not randomly) so overlapping values stay visible.
+  const points = cols.flatMap((col, i) => {
+    const vals = col.values.filter((v): v is number => v !== null);
+    const spread = vals.length > 1 ? 0.18 : 0;
+    return vals.map((v, r) => ({ x: i + (((r * 0.618034) % 1) * 2 - 1) * spread, value: v }));
+  });
   const showErr = chart.errorBar !== "none";
+  const isBar = chart.type === "bar";
+
+  const values = [...summaries.flatMap((s) => [s.mean, s.hi, s.lo]), ...(chart.showPoints ? points.map((p) => p.value) : [])];
+  const dataMax = Math.max(...values, isBar ? 0 : -Infinity);
+  const dataMin = Math.min(...values, isBar || chart.yFromZero ? 0 : Infinity);
+  const range = dataMax - dataMin || Math.abs(dataMax) || 1;
+
+  // Significance brackets, stacked so they never overlap.
+  type Bracket = { a: number; b: number; level: number; label: string };
+  const brackets: Bracket[] = [];
+  if (chart.showStars && stats?.ok) {
+    const comps = stats.comparisons.length === 1 ? stats.comparisons : stats.comparisons.filter((c) => c.stars !== "ns");
+    const sorted = [...comps].sort((p, q) => Math.abs(p.b - p.a) - Math.abs(q.b - q.a));
+    for (const c of sorted) {
+      const lo = Math.min(c.a, c.b);
+      const hi = Math.max(c.a, c.b);
+      let level = 0;
+      while (brackets.some((br) => br.level === level && !(hi < Math.min(br.a, br.b) || lo > Math.max(br.a, br.b)))) {
+        level++;
+      }
+      brackets.push({ a: lo, b: hi, level, label: c.stars });
+    }
+  }
+  const step = range * 0.1;
+  const tick = step * 0.25;
+  const levels = brackets.length ? Math.max(...brackets.map((b) => b.level)) + 1 : 0;
+  const bracketY = (level: number) => dataMax + step * (level + 0.7);
+  const bracketLines = brackets.flatMap((br, id) => {
+    const y = bracketY(br.level);
+    return [
+      { id, x: br.a, y: y - tick },
+      { id, x: br.a, y },
+      { id, x: br.b, y },
+      { id, x: br.b, y: y - tick },
+    ];
+  });
+  const bracketLabels = brackets.map((br) => ({ x: (br.a + br.b) / 2, y: bracketY(br.level), label: br.label }));
 
   const pointMark = chart.showPoints
-    ? Plot.dot(points, {
-        x: "group",
-        y: "value",
-        r: 3.5,
-        fill: chart.type === "bar" ? "currentColor" : chart.color,
-        fillOpacity: 0.6,
-      })
+    ? Plot.dot(points, { x: "x", y: "value", r: 3.5, fill: isBar ? "currentColor" : chart.color, fillOpacity: 0.6 })
     : null;
 
-  const marks =
-    chart.type === "bar"
-      ? [
-          Plot.barY(summaries, { x: "group", y: "mean", fill: chart.color, fillOpacity: 0.85 }),
-          showErr ? Plot.ruleX(summaries, { x: "group", y1: "lo", y2: "hi", strokeWidth: 1.5 }) : null,
-          showErr ? Plot.tickY(summaries, { x: "group", y: "hi", strokeWidth: 1.5, inset: 18 }) : null,
-          pointMark,
-          Plot.ruleY([0]),
-        ]
-      : [
-          pointMark,
-          Plot.tickY(summaries, { x: "group", y: "mean", strokeWidth: 2.5, inset: 8 }),
-          showErr ? Plot.ruleX(summaries, { x: "group", y1: "lo", y2: "hi", strokeWidth: 1.5 }) : null,
-          showErr ? Plot.tickY(summaries, { x: "group", y: "lo", strokeWidth: 1.5, inset: 18 }) : null,
-          showErr ? Plot.tickY(summaries, { x: "group", y: "hi", strokeWidth: 1.5, inset: 18 }) : null,
-        ];
+  const marks = isBar
+    ? [
+        Plot.rectY(summaries, {
+          x1: (d: { x: number }) => d.x - 0.32,
+          x2: (d: { x: number }) => d.x + 0.32,
+          y: "mean",
+          fill: chart.color,
+          fillOpacity: 0.85,
+        }),
+        showErr ? Plot.ruleX(summaries, { x: "x", y1: "mean", y2: "hi", strokeWidth: 1.5 }) : null,
+        showErr
+          ? Plot.ruleY(summaries, { x1: (d: { x: number }) => d.x - 0.1, x2: (d: { x: number }) => d.x + 0.1, y: "hi", strokeWidth: 1.5 })
+          : null,
+        pointMark,
+        Plot.ruleY([0]),
+      ]
+    : [
+        pointMark,
+        Plot.ruleY(summaries, { x1: (d: { x: number }) => d.x - 0.25, x2: (d: { x: number }) => d.x + 0.25, y: "mean", strokeWidth: 2.5 }),
+        showErr ? Plot.ruleX(summaries, { x: "x", y1: "lo", y2: "hi", strokeWidth: 1.5 }) : null,
+        showErr
+          ? Plot.ruleY(summaries, { x1: (d: { x: number }) => d.x - 0.1, x2: (d: { x: number }) => d.x + 0.1, y: "lo", strokeWidth: 1.5 })
+          : null,
+        showErr
+          ? Plot.ruleY(summaries, { x1: (d: { x: number }) => d.x - 0.1, x2: (d: { x: number }) => d.x + 0.1, y: "hi", strokeWidth: 1.5 })
+          : null,
+      ];
+
+  if (brackets.length) {
+    marks.push(
+      Plot.line(bracketLines, { x: "x", y: "y", z: "id", strokeWidth: 1.2 }),
+      Plot.text(bracketLabels, {
+        x: "x",
+        y: "y",
+        text: "label",
+        dy: -8,
+        fontSize: 13,
+        fontWeight: 600,
+      }),
+    );
+  }
+
+  const zeroBased = isBar || chart.yFromZero;
+  const yLow = zeroBased ? Math.min(0, dataMin) : dataMin - range * 0.05;
+  const yHigh = levels ? bracketY(levels - 1) + step * 0.9 : undefined;
 
   return Plot.plot({
     ...common,
-    x: { domain: names, label: chart.xLabel || null, padding: 0.35 },
-    y: { label: chart.yLabel || null, grid: true, zero: chart.yFromZero || chart.type === "bar" },
+    x: {
+      domain: [-0.6, cols.length - 0.4],
+      ticks: names.map((_, i) => i),
+      tickFormat: (i: number) => names[i] ?? "",
+      tickSize: 0,
+      label: chart.xLabel || null,
+    },
+    y: {
+      label: chart.yLabel || null,
+      grid: true,
+      ...(yHigh !== undefined ? { domain: [yLow, yHigh] } : { zero: zeroBased }),
+    },
     marks,
   });
 }
 
 export const DatasetChart = forwardRef<DatasetChartHandle, Props>(function DatasetChart(
-  { data, chart },
+  { data, chart, stats },
   ref,
 ) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -183,7 +258,7 @@ export const DatasetChart = forwardRef<DatasetChartHandle, Props>(function Datas
     if (!el) return;
     const render = () => {
       const width = Math.max(320, Math.min(el.clientWidth || 640, 900));
-      const plot = buildPlot(data, chart, width);
+      const plot = buildPlot(data, chart, width, stats);
       el.replaceChildren();
       plotRef.current = plot;
       if (plot) {
@@ -202,7 +277,7 @@ export const DatasetChart = forwardRef<DatasetChartHandle, Props>(function Datas
     const observer = new ResizeObserver(render);
     observer.observe(el);
     return () => observer.disconnect();
-  }, [data, chart]);
+  }, [data, chart, stats]);
 
   return <div ref={containerRef} className="w-full text-foreground" />;
 });

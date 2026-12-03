@@ -1,6 +1,7 @@
 "use client";
 
 import { columnStats, type ChartSettings, type DatasetData } from "@/lib/datasets";
+import { analyzeXY, predict } from "@/lib/fit";
 import type { StatsResult } from "@/lib/stats";
 import * as Plot from "@observablehq/plot";
 import { forwardRef, useEffect, useImperativeHandle, useRef } from "react";
@@ -21,27 +22,54 @@ function buildPlot(data: DatasetData, chart: ChartSettings, width: number, stats
   };
 
   if (chart.type === "xy") {
-    const [xCol, ...yCols] = cols;
-    if (!xCol || yCols.length === 0) return null;
-    const points = yCols.flatMap((col) =>
-      col.values.flatMap((y, i) => {
-        const x = xCol.values[i];
-        return x != null && y != null ? [{ x, y, series: col.name }] : [];
-      }),
-    );
+    const { series, fits } = analyzeXY(data, chart);
+    const logX = chart.logX || chart.fitModel === "4pl";
+    const all = series.flatMap((s) => s.points.map((p) => ({ ...p, series: s.name })));
+    const points = logX ? all.filter((p) => p.x > 0) : all;
     if (!points.length) return null;
     points.sort((a, b) => a.x - b.x);
-    const single = yCols.length === 1;
+    const single = series.length === 1;
     const stroke = single ? chart.color : "series";
+
+    // Replicates: mean ± SD at each X, plus faint individual points.
+    const means = series.flatMap((s) => {
+      const byX = new Map<number, number[]>();
+      for (const p of s.points) if (!logX || p.x > 0) byX.set(p.x, [...(byX.get(p.x) ?? []), p.y]);
+      return [...byX].map(([x, ys]) => {
+        const st = columnStats(ys)!;
+        return { x, y: st.mean, lo: st.mean - st.sd, hi: st.mean + st.sd, series: s.name };
+      });
+    });
+    means.sort((a, b) => a.x - b.x);
+    const reps = chart.yReplicates;
+
+    // Fitted curves, sampled smoothly across the X range.
+    const xs = points.map((p) => p.x);
+    const xMin = Math.min(...xs);
+    const xMax = Math.max(...xs);
+    const curve = fits.flatMap((r) => {
+      if (!r.ok) return [];
+      return Array.from({ length: 200 }, (_, i) => {
+        const t = i / 199;
+        const x = logX ? Math.pow(10, Math.log10(xMin) + t * (Math.log10(xMax) - Math.log10(xMin))) : xMin + t * (xMax - xMin);
+        return { x, y: predict(r.fit, x), series: r.name };
+      }).filter((p) => Number.isFinite(p.y));
+    });
+    const hasCurve = curve.length > 0;
+    const lineData = reps ? means : points;
+
     return Plot.plot({
       ...common,
       grid: true,
-      x: { label: chart.xLabel || xCol.name },
-      y: { label: chart.yLabel || (single ? yCols[0].name : "Y"), zero: chart.yFromZero },
+      x: { label: chart.xLabel || data.columns[0]?.name, type: logX ? "log" : "linear", ...(logX ? { tickFormat: "~g" } : {}) },
+      y: { label: chart.yLabel || (single ? series[0].name : "Y"), zero: chart.yFromZero },
       color: single ? undefined : { legend: true },
       marks: [
-        chart.connectLines ? Plot.line(points, { x: "x", y: "y", z: "series", stroke }) : null,
-        Plot.dot(points, { x: "x", y: "y", fill: stroke, r: 4 }),
+        chart.connectLines && !hasCurve ? Plot.line(lineData, { x: "x", y: "y", z: "series", stroke }) : null,
+        hasCurve ? Plot.line(curve, { x: "x", y: "y", z: "series", stroke, strokeWidth: 2 }) : null,
+        reps ? Plot.dot(points, { x: "x", y: "y", fill: stroke, r: 2.5, fillOpacity: 0.35 }) : null,
+        reps ? Plot.ruleX(means, { x: "x", y1: "lo", y2: "hi", stroke, strokeWidth: 1.5 }) : null,
+        Plot.dot(reps ? means : points, { x: "x", y: "y", fill: stroke, r: 4 }),
       ],
     });
   }

@@ -16,6 +16,8 @@ import {
 } from "@/lib/datasets";
 import { runStats } from "@/lib/stats";
 import { DatasetStats } from "@/components/dataset-stats";
+import { CurveFitPanel } from "@/components/curve-fit";
+import { analyzeXY } from "@/lib/fit";
 import { useMemo, useRef, useState, useTransition } from "react";
 
 type EditColumn = { name: string; cells: string[] };
@@ -63,6 +65,7 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
   );
   const rows = rowCount(cols);
   const isXY = chart.type === "xy";
+  const xy = useMemo(() => (isXY ? analyzeXY(data, chart) : null), [isXY, data, chart]);
 
   function touch() {
     setDirty(true);
@@ -426,6 +429,7 @@ export function DatasetEditor({ dataset }: { dataset: Dataset }) {
 
       {/* Statistics */}
       {!isXY && <DatasetStats data={data} chart={chart} result={stats} onChange={setChartField} />}
+      {xy && <CurveFitPanel chart={chart} series={xy.series} fits={xy.fits} onChange={setChartField} />}
 
       <div className="flex flex-wrap items-center gap-3 border-t pt-4">
         <Button type="button" size="sm" variant="outline" onClick={downloadSvg}>

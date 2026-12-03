@@ -1,5 +1,6 @@
 // Shared types and helpers for data tables + graphs (used on server and client).
 
+import type { FitModel } from "@/lib/fit";
 import type { CompareMode, StatsTest } from "@/lib/stats";
 
 export type DataColumn = { name: string; values: (number | null)[] };
@@ -21,6 +22,10 @@ export type ChartSettings = {
   statsTest: StatsTest;
   statsCompare: CompareMode;
   showStars: boolean;
+  fitModel: FitModel; // XY only
+  logX: boolean; // XY only: log10 X axis
+  yReplicates: boolean; // XY only: Y columns are replicates of one series
+  interpolateY: string; // XY only: unknown Y values to read off the fitted curve
 };
 
 export type Dataset = {
@@ -47,6 +52,10 @@ export const DEFAULT_CHART: ChartSettings = {
   statsTest: "auto",
   statsCompare: "all",
   showStars: true,
+  fitModel: "none",
+  logX: false,
+  yReplicates: false,
+  interpolateY: "",
 };
 
 const STATS_TESTS: StatsTest[] = ["auto", "welch", "student", "paired", "mannwhitney", "anova", "kruskal", "none"];
@@ -80,6 +89,10 @@ export function normalizeChart(input: unknown): ChartSettings {
     statsTest: STATS_TESTS.includes(c.statsTest as StatsTest) ? (c.statsTest as StatsTest) : "auto",
     statsCompare: c.statsCompare === "control" ? "control" : "all",
     showStars: c.showStars !== false,
+    fitModel: c.fitModel === "linear" || c.fitModel === "4pl" ? c.fitModel : "none",
+    logX: c.logX === true,
+    yReplicates: c.yReplicates === true,
+    interpolateY: cleanText(c.interpolateY, 2000),
   };
 }
 

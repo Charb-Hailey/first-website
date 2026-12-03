@@ -4,6 +4,8 @@ import { DatasetChart, type DatasetChartHandle } from "@/components/dataset-char
 import { Button } from "@/components/ui/button";
 import { columnStats, formatNum, type Dataset } from "@/lib/datasets";
 import { runStats, TEST_LABEL } from "@/lib/stats";
+import { CurveFitPanel } from "@/components/curve-fit";
+import { analyzeXY } from "@/lib/fit";
 import { useMemo, useRef } from "react";
 
 /** Read-only data table + graph + statistics, for friends viewing a shared entry. */
@@ -15,6 +17,7 @@ export function DatasetView({ dataset }: { dataset: Dataset }) {
     () => runStats(data.columns, chart.statsTest, chart.statsCompare),
     [data, chart.statsTest, chart.statsCompare],
   );
+  const xy = useMemo(() => (isXY ? analyzeXY(data, chart) : null), [isXY, data, chart]);
   const rows = Math.max(0, ...data.columns.map((c) => c.values.length));
 
   function downloadSvg() {
@@ -40,6 +43,8 @@ export function DatasetView({ dataset }: { dataset: Dataset }) {
           <span className="font-medium tabular-nums">{stats.summary}</span>
         </p>
       )}
+
+      {xy && <CurveFitPanel chart={chart} series={xy.series} fits={xy.fits} />}
 
       <details className="text-sm">
         <summary className="cursor-pointer text-foreground/60">Show data ({data.columns.length} columns × {rows} rows)</summary>

@@ -9,7 +9,7 @@ export default function NotebookLayout({
   return (
     <main className="min-h-screen flex flex-col items-center">
       <SiteNav />
-      <div className="flex-1 w-full max-w-3xl p-5 py-10">{children}</div>
+      <div className="flex-1 w-full max-w-4xl p-5 py-10">{children}</div>
       <footer className="w-full flex items-center justify-center border-t text-xs gap-8 py-8">
         <ThemeSwitcher />
       </footer>

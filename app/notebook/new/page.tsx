@@ -10,6 +10,9 @@ export default function NewEntryPage() {
       </Link>
       <h1 className="text-2xl font-bold">New entry</h1>
       <EntryForm action={createEntry} submitLabel="Create entry" />
+      <p className="text-xs text-foreground/50">
+        After you create the entry, you can add data tables and graphs to it.
+      </p>
     </div>
   );
 }

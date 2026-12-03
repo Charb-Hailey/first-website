@@ -15,8 +15,13 @@ async function requireUser() {
 
 function readForm(formData: FormData) {
   const title = String(formData.get("title") ?? "").trim().slice(0, 200);
-  const body = String(formData.get("body") ?? "");
-  return { title: title || "Untitled entry", body };
+  const text = (key: string) => String(formData.get(key) ?? "");
+  return {
+    title: title || "Untitled entry",
+    methods: text("methods"),
+    results: text("results"),
+    body: text("body"),
+  };
 }
 
 export async function createEntry(

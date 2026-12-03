@@ -11,7 +11,7 @@ async function EntryList() {
 
   const { data: entries, error } = await supabase
     .from("notebook_entries")
-    .select("id, title, body, updated_at")
+    .select("id, title, methods, results, body, updated_at")
     .order("updated_at", { ascending: false });
 
   if (error) {
@@ -45,8 +45,10 @@ async function EntryList() {
                 })}
               </span>
             </div>
-            {entry.body && (
-              <p className="mt-1 text-sm text-foreground/60 line-clamp-2">{entry.body}</p>
+            {(entry.results || entry.methods || entry.body) && (
+              <p className="mt-1 text-sm text-foreground/60 line-clamp-2">
+                {entry.results || entry.methods || entry.body}
+              </p>
             )}
           </Link>
         </li>

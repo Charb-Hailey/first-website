@@ -1,18 +1,15 @@
 import { SectionHeading } from "@/components/section-heading";
 import { DatasetEditor } from "@/components/dataset-editor";
-import { EntryForm } from "@/components/entry-form";
+import { EntryCanvas } from "@/components/entry/entry-canvas";
+import { normalizeLayout as normalizeEntryLayout } from "@/lib/entry-layout";
 import { Button } from "@/components/ui/button";
 import { normalizeChart, normalizeData, type Dataset } from "@/lib/datasets";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { deleteEntry, updateEntry } from "../actions";
-import { createDataset } from "../dataset-actions";
-import { createPlate } from "../plate-actions";
-import { createBlot } from "../blot-actions";
+import { deleteEntry } from "../actions";
 import { BlotEditor } from "@/components/blot/blot-editor";
-import { createFluor } from "../fluor-actions";
 import { FluorEditor } from "@/components/fluor/fluor-editor";
 import { normalizeFluorData, type FluorMerge } from "@/lib/fluor";
 import { normalizeBlotData, type Blot } from "@/lib/blots";
@@ -45,6 +42,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
     { data: rawPlates, error: platesError },
     { data: rawBlots, error: blotsError },
     { data: rawFluor, error: fluorError },
+    { data: layoutRow, error: layoutError },
   ] = await Promise.all([
     supabase
       .from("notebook_entries")
@@ -78,6 +76,8 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
       .select("id, entry_id, user_id, name, data")
       .eq("entry_id", id)
       .order("created_at", { ascending: true }),
+    // Separate query so entries still open before migration 0011 adds this column.
+    supabase.from("notebook_entries").select("layout").eq("id", id).maybeSingle(),
   ]);
 
   if (!entry) notFound();
@@ -127,6 +127,7 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
         plates={plates}
         blots={blots}
         fluors={fluors}
+        layout={normalizeEntryLayout(layoutRow?.layout)}
       />
     );
   }
@@ -138,218 +139,123 @@ async function EntryEditor({ params }: { params: Promise<{ id: string }> }) {
   const linkedIds = new Set(linked.map((p) => p.id));
   const linkable = (myProtocols ?? []).filter((p) => !linkedIds.has(p.id));
 
+  const protocolsSlot = (
+    <>
+      <div>
+        <SectionHeading glyph="entry">Protocols followed</SectionHeading>
+        <p className="text-xs text-foreground/50">Link the protocols you used for this entry&apos;s methods.</p>
+      </div>
+      {linked.length > 0 && (
+        <ul className="flex flex-col divide-y rounded-lg border">
+          {linked.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 p-3 text-sm">
+              <FileText size={16} className="shrink-0 text-foreground/40" />
+              <Link href={`/protocols/${p.id}`} className="flex-1 min-w-0 truncate hover:underline">
+                {p.title}
+              </Link>
+              <a href={`/protocols/${p.id}/file`} target="_blank" rel="noreferrer" className="text-foreground/70 hover:text-foreground">
+                Open
+              </a>
+              <form action={unlinkProtocol.bind(null, entry.id, p.id)}>
+                <button type="submit" className="text-xs text-foreground/40 hover:text-destructive">
+                  Unlink
+                </button>
+              </form>
+            </li>
+          ))}
+        </ul>
+      )}
+      {linkable.length > 0 ? (
+        <form action={linkProtocol.bind(null, entry.id)} className="flex flex-wrap items-center gap-2">
+          <select
+            name="protocol_id"
+            required
+            defaultValue=""
+            className="h-9 min-w-0 flex-1 max-w-sm rounded-md border border-input bg-transparent px-2 text-sm shadow-sm"
+            aria-label="Protocol to link"
+          >
+            <option value="" disabled>
+              Choose a protocol…
+            </option>
+            {linkable.map((p) => (
+              <option key={p.id} value={p.id}>
+                {p.title}
+              </option>
+            ))}
+          </select>
+          <Button type="submit" variant="outline" size="sm">
+            Link protocol
+          </Button>
+        </form>
+      ) : (
+        (myProtocols ?? []).length === 0 && (
+          <p className="text-sm text-foreground/50">
+            No protocols yet.{" "}
+            <Link href="/protocols" className="underline">
+              Upload one
+            </Link>{" "}
+            to link it here.
+          </p>
+        )
+      )}
+    </>
+  );
+
+  const scheduleSlot = (
+    <>
+      <div className="flex items-center justify-between gap-4">
+        <div>
+          <SectionHeading glyph="plan">Scheduled</SectionHeading>
+          <p className="text-xs text-foreground/50">Follow-ups, imaging days, deadlines for this entry.</p>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link href={`/calendar/new?entry=${entry.id}${linked.length === 1 ? `&protocol=${linked[0].id}` : ""}`}>
+            <CalendarPlus size={14} /> Schedule…
+          </Link>
+        </Button>
+      </div>
+      <EventList events={(eventRows ?? []).map(toEvent)} empty="Nothing scheduled for this entry." />
+    </>
+  );
+
+  const slots: Record<string, React.ReactNode> = { protocols: protocolsSlot, schedule: scheduleSlot };
+  for (const p of plates) slots[`plate:${p.id}`] = <PlateEditor plate={p} />;
+  for (const b of blots) slots[`blot:${b.id}`] = <BlotEditor blot={b} />;
+  for (const f of fluors) slots[`fluor:${f.id}`] = <FluorEditor merge={f} />;
+  for (const d of datasets) slots[`dataset:${d.id}`] = <DatasetEditor dataset={d} />;
+  const available = Object.keys(slots).filter((k) => k.includes(":"));
+  const loadErrors = [
+    platesError && `plate maps (${platesError.message})`,
+    blotsError && `westerns (${blotsError.message})`,
+    !fluorMissing && fluorError && `fluorescence images (${fluorError.message})`,
+    datasetsError && `data tables (${datasetsError.message})`,
+  ].filter(Boolean);
+
   return (
     <>
-      <p className="text-xs text-foreground/50">
-        Created {new Date(entry.created_at).toLocaleString()} · Last edited{" "}
-        {new Date(entry.updated_at).toLocaleString()}
-      </p>
-      <EntryForm
-        action={updateEntry.bind(null, entry.id)}
-        defaultTitle={entry.title}
-        defaultMethods={entry.methods}
-        defaultResults={entry.results}
-        defaultBody={entry.body}
-        defaultVisibility={entry.visibility}
-        submitLabel="Save"
+      {loadErrors.length > 0 && <p className="text-sm text-destructive">Couldn&apos;t load {loadErrors.join(", ")}.</p>}
+      <EntryCanvas
+        entryId={entry.id}
+        fields={{
+          title: entry.title,
+          methods: entry.methods,
+          results: entry.results,
+          body: entry.body,
+          visibility: entry.visibility,
+        }}
+        storedLayout={normalizeEntryLayout(layoutRow?.layout)}
+        layoutMissing={!!layoutError}
+        available={available}
+        slots={slots}
+        fluorMissing={fluorMissing}
+        meta={
+          <span>
+            Created {new Date(entry.created_at).toLocaleDateString()} · Last edited {new Date(entry.updated_at).toLocaleString()}
+          </span>
+        }
       />
 
-      <div className="flex flex-col gap-3 border-t pt-8">
-        <div>
-          <SectionHeading glyph="entry">Protocols followed</SectionHeading>
-          <p className="text-xs text-foreground/50">Link the protocols you used for this entry&apos;s methods.</p>
-        </div>
-        {linked.length > 0 && (
-          <ul className="flex flex-col divide-y rounded-lg border">
-            {linked.map((p) => (
-              <li key={p.id} className="flex items-center gap-3 p-3 text-sm">
-                <FileText size={16} className="shrink-0 text-foreground/40" />
-                <Link href={`/protocols/${p.id}`} className="flex-1 min-w-0 truncate hover:underline">
-                  {p.title}
-                </Link>
-                <a
-                  href={`/protocols/${p.id}/file`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-foreground/70 hover:text-foreground"
-                >
-                  Open
-                </a>
-                <form action={unlinkProtocol.bind(null, entry.id, p.id)}>
-                  <button type="submit" className="text-xs text-foreground/40 hover:text-destructive">
-                    Unlink
-                  </button>
-                </form>
-              </li>
-            ))}
-          </ul>
-        )}
-        {linkable.length > 0 ? (
-          <form action={linkProtocol.bind(null, entry.id)} className="flex flex-wrap items-center gap-2">
-            <select
-              name="protocol_id"
-              required
-              defaultValue=""
-              className="h-9 min-w-0 flex-1 max-w-sm rounded-md border border-input bg-transparent px-2 text-sm shadow-sm"
-              aria-label="Protocol to link"
-            >
-              <option value="" disabled>
-                Choose a protocol…
-              </option>
-              {linkable.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.title}
-                </option>
-              ))}
-            </select>
-            <Button type="submit" variant="outline" size="sm">
-              Link protocol
-            </Button>
-          </form>
-        ) : (
-          (myProtocols ?? []).length === 0 && (
-            <p className="text-sm text-foreground/50">
-              No protocols yet.{" "}
-              <Link href="/protocols" className="underline">
-                Upload one
-              </Link>{" "}
-              to link it here.
-            </p>
-          )
-        )}
-      </div>
-
-      <div className="flex flex-col gap-3 border-t pt-8">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <SectionHeading glyph="plan">Scheduled</SectionHeading>
-            <p className="text-xs text-foreground/50">Follow-ups, imaging days, deadlines for this entry.</p>
-          </div>
-          <Button asChild variant="outline" size="sm">
-            <Link
-              href={`/calendar/new?entry=${entry.id}${linked.length === 1 ? `&protocol=${linked[0].id}` : ""}`}
-            >
-              <CalendarPlus size={14} /> Schedule…
-            </Link>
-          </Button>
-        </div>
-        <EventList events={(eventRows ?? []).map(toEvent)} empty="Nothing scheduled for this entry." />
-      </div>
-
-      <div className="flex flex-col gap-4 border-t pt-8">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <SectionHeading glyph="plate">Plate maps</SectionHeading>
-            <p className="text-xs text-foreground/50">
-              Plan which samples, treatments and concentrations go in each well.
-            </p>
-          </div>
-          <form action={createPlate.bind(null, entry.id)}>
-            <Button type="submit" variant="outline" size="sm">
-              + Add plate map
-            </Button>
-          </form>
-        </div>
-        {platesError && (
-          <p className="text-sm text-destructive">Couldn&apos;t load plate maps: {platesError.message}</p>
-        )}
-        {plates.map((p) => (
-          <PlateEditor key={p.id} plate={p} />
-        ))}
-        {!platesError && plates.length === 0 && (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/50">
-            No plate maps yet. Add one to lay out a 6- to 384-well plate.
-          </p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-4 border-t pt-8">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <SectionHeading glyph="blot">Westerns</SectionHeading>
-            <p className="text-xs text-foreground/50">
-              Plan lanes and antibodies, upload blot images, label them, and quantify bands.
-            </p>
-          </div>
-          <form action={createBlot.bind(null, entry.id)}>
-            <Button type="submit" variant="outline" size="sm">
-              + Add western
-            </Button>
-          </form>
-        </div>
-        {blotsError && <p className="text-sm text-destructive">Couldn&apos;t load westerns: {blotsError.message}</p>}
-        {blots.map((b) => (
-          <BlotEditor key={b.id} blot={b} />
-        ))}
-        {!blotsError && blots.length === 0 && (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/50">
-            No westerns yet. Add one to plan a blot or upload an image.
-          </p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-4 border-t pt-8">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <SectionHeading glyph="merge">Fluorescence images</SectionHeading>
-            <p className="text-xs text-foreground/50">
-              Merge microscope channels, check for maxed-out pixels, measure line profiles and export a figure.
-            </p>
-          </div>
-          {!fluorMissing && (
-            <form action={createFluor.bind(null, entry.id)}>
-              <Button type="submit" variant="outline" size="sm">
-                + New merge
-              </Button>
-            </form>
-          )}
-        </div>
-        {fluorMissing ? (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/60">
-            Fluorescence merges need a one-time database update. In Supabase, open the SQL Editor and run{" "}
-            <code className="font-data text-xs">supabase/migrations/0010_fluor.sql</code>.
-          </p>
-        ) : (
-          fluorError && <p className="text-sm text-destructive">Couldn&apos;t load fluorescence images: {fluorError.message}</p>
-        )}
-        {fluors.map((f) => (
-          <FluorEditor key={f.id} merge={f} />
-        ))}
-        {!fluorError && fluors.length === 0 && (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/50">
-            No merges yet. Start one to combine DAPI, GFP, mCherry or Cy5 channel images.
-          </p>
-        )}
-      </div>
-
-      <div className="flex flex-col gap-4 border-t pt-8">
-        <div className="flex items-center justify-between gap-4">
-          <div>
-            <SectionHeading glyph="graph">Data &amp; figures</SectionHeading>
-            <p className="text-xs text-foreground/50">
-              Data tables with graphs that stay editable. Each one saves separately.
-            </p>
-          </div>
-          <form action={createDataset.bind(null, entry.id)}>
-            <Button type="submit" variant="outline" size="sm">
-              + Add data table
-            </Button>
-          </form>
-        </div>
-        {datasetsError && (
-          <p className="text-sm text-destructive">Couldn&apos;t load data tables: {datasetsError.message}</p>
-        )}
-        {datasets.map((d) => (
-          <DatasetEditor key={d.id} dataset={d} />
-        ))}
-        {!datasetsError && datasets.length === 0 && (
-          <p className="rounded-lg border border-dashed p-6 text-center text-sm text-foreground/50">
-            No data yet. Add a data table to enter values and make a graph.
-          </p>
-        )}
-      </div>
-
-      <form action={deleteEntry.bind(null, entry.id)} className="border-t pt-6">
+      <form action={deleteEntry.bind(null, entry.id)} className="mt-6 border-t pt-6">
         <Button type="submit" variant="destructive" size="sm">
           Delete entry
         </Button>

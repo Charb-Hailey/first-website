@@ -12,11 +12,17 @@ async function requireUser() {
   return { supabase, userId: data.claims.sub as string };
 }
 
-export async function createFluor(entryId: string) {
+export async function createFluor(entryId: string): Promise<{ id?: string; error?: string }> {
   const { supabase } = await requireUser();
   // Row Level Security also checks that this entry belongs to the current user.
-  await supabase.from("entry_fluor").insert({ entry_id: entryId, name: "Untitled merge", data: DEFAULT_FLUOR });
+  const { data, error } = await supabase
+    .from("entry_fluor")
+    .insert({ entry_id: entryId, name: "Untitled merge", data: DEFAULT_FLUOR })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
   revalidatePath(`/notebook/${entryId}`);
+  return { id: data.id };
 }
 
 export async function saveFluor(

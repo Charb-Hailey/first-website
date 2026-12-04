@@ -1,6 +1,7 @@
 "use client";
 
 import { createDatasetFrom } from "@/app/notebook/dataset-actions";
+import { usePlaceAfterMe } from "@/components/entry/entry-canvas";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_CHART, formatNum } from "@/lib/datasets";
 import { Step, ReadoutPaste, selectClass } from "@/components/plate-readout";
@@ -21,6 +22,7 @@ function ResultTable({
 }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState<string>("");
+  const placeAfterMe = usePlaceAfterMe();
 
   function makeGraph() {
     if (!entryId) return;
@@ -36,7 +38,8 @@ function ResultTable({
           statsCompare: "control",
         },
       });
-      setMsg(res.error ? `Couldn't make the graph: ${res.error}` : "Added below in Data & figures ↓");
+      if (res.id) placeAfterMe?.(`dataset:${res.id}`);
+      setMsg(res.error ? `Couldn't make the graph: ${res.error}` : "Added right below ↓");
     });
   }
 

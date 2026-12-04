@@ -13,11 +13,17 @@ async function requireUser() {
   return { supabase, userId: data.claims.sub as string };
 }
 
-export async function createBlot(entryId: string) {
+export async function createBlot(entryId: string): Promise<{ id?: string; error?: string }> {
   const { supabase } = await requireUser();
   // Row Level Security also checks that this entry belongs to the current user.
-  await supabase.from("entry_blots").insert({ entry_id: entryId, name: "Untitled western", data: DEFAULT_BLOT });
+  const { data, error } = await supabase
+    .from("entry_blots")
+    .insert({ entry_id: entryId, name: "Untitled western", data: DEFAULT_BLOT })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
   revalidatePath(`/notebook/${entryId}`);
+  return { id: data.id };
 }
 
 export async function saveBlot(

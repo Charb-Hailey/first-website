@@ -17,16 +17,17 @@ async function requireUser() {
   return supabase;
 }
 
-export async function createDataset(entryId: string) {
+export async function createDataset(entryId: string): Promise<{ id?: string; error?: string }> {
   const supabase = await requireUser();
   // Row Level Security also checks that this entry belongs to the current user.
-  await supabase.from("entry_datasets").insert({
-    entry_id: entryId,
-    name: "Untitled dataset",
-    data: DEFAULT_DATA,
-    chart: DEFAULT_CHART,
-  });
+  const { data, error } = await supabase
+    .from("entry_datasets")
+    .insert({ entry_id: entryId, name: "Untitled dataset", data: DEFAULT_DATA, chart: DEFAULT_CHART })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
   revalidatePath(`/notebook/${entryId}`);
+  return { id: data.id };
 }
 
 export async function saveDataset(
@@ -63,16 +64,20 @@ export async function deleteDataset(id: string, entryId: string) {
 export async function createDatasetFrom(
   entryId: string,
   payload: { name: unknown; data: unknown; chart: unknown },
-): Promise<{ error?: string }> {
+): Promise<{ id?: string; error?: string }> {
   const supabase = await requireUser();
   const name = typeof payload.name === "string" ? payload.name.trim().slice(0, 200) : "";
-  const { error } = await supabase.from("entry_datasets").insert({
-    entry_id: entryId,
-    name: name || "Untitled dataset",
-    data: normalizeData(payload.data),
-    chart: normalizeChart(payload.chart),
-  });
+  const { data, error } = await supabase
+    .from("entry_datasets")
+    .insert({
+      entry_id: entryId,
+      name: name || "Untitled dataset",
+      data: normalizeData(payload.data),
+      chart: normalizeChart(payload.chart),
+    })
+    .select("id")
+    .single();
   if (error) return { error: error.message };
   revalidatePath(`/notebook/${entryId}`);
-  return {};
+  return { id: data.id };
 }

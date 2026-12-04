@@ -1,6 +1,7 @@
 "use client";
 
 import { createDatasetFrom } from "@/app/notebook/dataset-actions";
+import { usePlaceAfterMe } from "@/components/entry/entry-canvas";
 import { blotGray } from "@/components/blot/blot-figure";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_CHART, formatNum } from "@/lib/datasets";
@@ -49,6 +50,7 @@ function useVolumes(data: BlotData) {
 function GraphButton({ entryId, name, target, columns, control }: { entryId: string; name: string; target: string; columns: { name: string; values: number[] }[]; control: string }) {
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState("");
+  const placeAfterMe = usePlaceAfterMe();
   return (
     <span className="flex items-center gap-2">
       {msg && <span className="text-xs text-foreground/60">{msg}</span>}
@@ -64,7 +66,8 @@ function GraphButton({ entryId, name, target, columns, control }: { entryId: str
               data: { columns },
               chart: { ...DEFAULT_CHART, type: "bar", title: target, yLabel: `${target} (relative to ${control})`, statsCompare: "control" },
             });
-            setMsg(res.error ? `Couldn't make the graph: ${res.error}` : "Added below in Data & figures ↓");
+            if (res.id) placeAfterMe?.(`dataset:${res.id}`);
+      setMsg(res.error ? `Couldn't make the graph: ${res.error}` : "Added right below ↓");
           })
         }
       >

@@ -1,3 +1,4 @@
+import { AppearanceButton } from "@/components/appearance/appearance-panel";
 import { AuthButton } from "@/components/auth-button";
 import { BrandMark } from "@/components/brand-mark";
 import { EnvVarWarning } from "@/components/env-var-warning";
@@ -29,7 +30,8 @@ export function SiteNav({ overlay = false }: { overlay?: boolean }) {
             <NavLinks />
           </Suspense>
         </div>
-        <div className="ml-auto shrink-0 text-sm sm:ml-0">
+        <div className="ml-auto flex shrink-0 items-center gap-1 text-sm sm:ml-0">
+          <AppearanceButton />
           {!hasEnvVars ? (
             <EnvVarWarning />
           ) : (

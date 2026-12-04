@@ -187,7 +187,7 @@ export function HomeFeatures() {
             between a paper notebook, Excel, Fiji and Prism.
           </p>
         </div>
-        <Illuminate className="rounded-xl">
+        <Illuminate className="surface rounded-xl">
           <ul className="divide-y border-y">
             {FEATURES.map((f) => (
               <li

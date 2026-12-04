@@ -173,12 +173,12 @@ async function FriendsContent() {
           </details>
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="surface flex flex-col gap-2">
           <h2 className="font-semibold">Add a friend</h2>
           <AddFriendForm />
         </div>
 
-        <div className="flex flex-col gap-2">
+        <div className="surface flex flex-col gap-2">
           <h2 className="font-semibold">Friends ({friends.length})</h2>
           {friends.length === 0 ? (
             <p className="text-sm text-foreground/50">No friends yet.</p>
@@ -199,7 +199,7 @@ async function FriendsContent() {
         </div>
 
         {outgoing.length > 0 && (
-          <div className="flex flex-col gap-2">
+          <div className="surface flex flex-col gap-2">
             <h2 className="font-semibold">Sent requests</h2>
             <ul className="flex flex-col gap-1.5 text-sm">
               {outgoing.map((f) => (

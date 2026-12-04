@@ -412,3 +412,87 @@ select {
     animation: none;
   }
 }
+
+/* ---------- Customize (lib/appearance.ts sets these on <html>) ---------- */
+html {
+  font-size: calc(100% * var(--font-scale, 1));
+}
+/* Caveat runs small, so give it a little more room. */
+html[data-font="hand"] {
+  font-size: calc(115% * var(--font-scale, 1));
+}
+
+/* Accent color: buttons, focus rings and the current nav place. */
+html[data-accent] {
+  --primary: var(--accent-hue) 88% 64%;
+  --primary-foreground: 220 20% 4%;
+  --ring: var(--accent-hue) 88% 64%;
+}
+html.light[data-accent],
+html.classic[data-accent] {
+  --primary: var(--accent-hue) 72% 38%;
+  --primary-foreground: 0 0% 100%;
+  --ring: var(--accent-hue) 72% 38%;
+}
+html[data-accent] .nav-place[aria-current="page"] {
+  background: hsl(var(--primary));
+  color: hsl(var(--primary-foreground));
+}
+html[data-accent] .hero-title {
+  color: hsl(var(--primary));
+}
+
+/* With a picture behind the page: let it show, and frost the cards so text stays readable. */
+html[data-bg]:not([data-bg="plain"]) .app-stage {
+  background: transparent;
+}
+/*
+ * Every box on the page gets a frosted, nearly solid fill: cards, bordered lists and panels
+ * (dashed empty states too), open lists marked .surface, and outline buttons.
+ * `[class*=" bg-"]` / `[class^="bg-"]` spot a real background class; "hover:bg-…" doesn't count.
+ */
+html[data-bg]:not([data-bg="plain"]) :is(.bg-card, .surface),
+html[data-bg]:not([data-bg="plain"]) main :is(.rounded-md, .rounded-lg, .rounded-xl).border:not([class*=" bg-"]):not([class^="bg-"]),
+html[data-bg]:not([data-bg="plain"]) main .border.bg-transparent,
+html[data-bg]:not([data-bg="plain"]) main :is(.rounded-lg, .rounded-xl).border[class*=" bg-data-"] {
+  background-color: hsl(var(--card) / var(--card-alpha, 0.94));
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+}
+/* Boxes inside a card are already on a solid surface. */
+html[data-bg]:not([data-bg="plain"]) main :is(.bg-card, .surface) :is(.rounded-md, .rounded-lg, .rounded-xl).border:not([class*=" bg-"]):not([class^="bg-"]),
+html[data-bg]:not([data-bg="plain"]) main :is(.bg-card, .surface) .border.bg-transparent {
+  background-color: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+/* An open list (like the notebook's) gets its frosted panel with a little breathing room. */
+html[data-bg]:not([data-bg="plain"]) .surface {
+  border-radius: 0.75rem;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Text sitting straight on the background (titles, dates) gets a soft halo in the page color. */
+html[data-bg]:not([data-bg="plain"]) main {
+  text-shadow:
+    0 0 2px hsl(var(--background)),
+    0 0 10px hsl(var(--background)),
+    0 0 18px hsl(var(--background) / 0.8);
+}
+html[data-bg]:not([data-bg="plain"]) main :is(.bg-card, .bg-popover, input, textarea, select, button, svg) {
+  text-shadow: none;
+}
+
+/* Illustrated plate plastic (components/plate-map.tsx). Light plastic is the SVG's own fallback. */
+.dark {
+  --plate-hi: #2a3039;
+  --plate-lo: #1b2027;
+  --plate-skirt: #0b0d11;
+  --plate-edge: #3a424d;
+  --plate-deck: #20252d;
+  --plate-floor: #151a20;
+  --plate-rim: #0c0f13;
+  --plate-rim-edge: #2b323c;
+  --plate-label: #8d97a5;
+  --plate-ink: #e6eaef;
+}

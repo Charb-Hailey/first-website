@@ -120,14 +120,26 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
     legend.push({ x: lx, y: ly, ...it });
     lx += w + 8;
   }
-  const height = items.length ? ly + 12 : plateH + 6;
+
+  // Illustrated plate (BioRender-style): a molded plastic body with a chamfered A1 corner,
+  // recessed wells, and glossy liquid. Colors come from CSS variables so it follows the look,
+  // with light-plastic fallbacks for exported SVGs.
+  const W = plateW + 10;
+  const H = plateH + 10;
+  const ch = Math.min(22, cell * 0.5); // chamfer at the A1 corner
+  const body = `M ${2 + ch} 2 H ${W - 12} Q ${W - 2} 2 ${W - 2} 12 V ${H - 12} Q ${W - 2} ${H - 2} ${W - 12} ${H - 2} H 12 Q 2 ${H - 2} 2 ${H - 12} V ${2 + ch} Z`;
+  const rimR = cell * 0.45;
+  const liqR = cell * (layout.format === 384 ? 0.4 : 0.37);
+  const small = layout.format === 384;
+  const ink = "var(--plate-ink, #1f2937)";
+  const legendTop = H + 8;
 
   return (
     <svg
       ref={ref}
-      viewBox={`0 0 ${plateW + 4} ${height}`}
-      width={plateW + 4}
-      className="plate-emit h-auto max-w-full select-none text-foreground outline-none"
+      viewBox={`0 0 ${W + 4} ${items.length ? legendTop + (ly - plateH) + 4 : H + 6}`}
+      width={W + 4}
+      className="h-auto max-w-full select-none text-foreground outline-none"
       style={{ touchAction: onPointerDown ? "none" : undefined, fontFamily: "system-ui, sans-serif" }}
       tabIndex={onPointerDown ? 0 : undefined}
       onPointerDown={onPointerDown}
@@ -137,17 +149,43 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
       role={onPointerDown ? "grid" : "img"}
       aria-label={`${layout.format}-well plate map`}
     >
+      <defs>
+        <linearGradient id="plate-body" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" style={{ stopColor: "var(--plate-hi, #fbfcfd)" }} />
+          <stop offset="1" style={{ stopColor: "var(--plate-lo, #e2e6eb)" }} />
+        </linearGradient>
+        <radialGradient id="plate-rim" cx="0.5" cy="0.42" r="0.62">
+          <stop offset="0.62" style={{ stopColor: "var(--plate-floor, #f3f5f7)" }} />
+          <stop offset="0.86" style={{ stopColor: "var(--plate-rim, #c3cad3)" }} />
+          <stop offset="1" style={{ stopColor: "var(--plate-rim-edge, #e9edf1)" }} />
+        </radialGradient>
+        <radialGradient id="plate-liquid" cx="0.36" cy="0.3" r="0.8">
+          <stop offset="0" stopColor="#fff" stopOpacity="0.55" />
+          <stop offset="0.4" stopColor="#fff" stopOpacity="0" />
+          <stop offset="0.85" stopColor="#000" stopOpacity="0.18" />
+          <stop offset="1" stopColor="#000" stopOpacity="0.32" />
+        </radialGradient>
+        <filter id="plate-shadow" x="-10%" y="-10%" width="120%" height="130%">
+          <feDropShadow dx="0" dy="3" stdDeviation="4" floodColor="#000" floodOpacity="0.18" />
+        </filter>
+      </defs>
+
+      {/* Plastic body: skirt underneath, then the top face with a chamfered A1 corner. */}
+      <path d={body} transform="translate(0 4)" style={{ fill: "var(--plate-skirt, #c4cbd4)" }} filter="url(#plate-shadow)" />
+      <path d={body} fill="url(#plate-body)" style={{ stroke: "var(--plate-edge, #cdd3da)" }} strokeWidth={1} />
+      <rect x={M - 6} y={M - 6} width={cols * cell + 12} height={rows * cell + 12} rx={small ? 4 : 7} style={{ fill: "var(--plate-deck, #edf0f3)", stroke: "var(--plate-edge, #cdd3da)" }} />
+
       {Array.from({ length: cols }, (_, c) => (
-        <text key={`c${c}`} x={M + c * cell + cell / 2} y={M - 8} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.55}>
+        <text key={`c${c}`} x={M + c * cell + cell / 2} y={M - 10} textAnchor="middle" fontSize={small ? 8 : 10} fontWeight={600} style={{ fill: "var(--plate-label, #7b8594)" }}>
           {c + 1}
         </text>
       ))}
       {Array.from({ length: rows }, (_, r) => (
-        <text key={`r${r}`} x={M / 2} y={M + r * cell + cell / 2 + 4} textAnchor="middle" fontSize={11} fill="currentColor" opacity={0.55}>
+        <text key={`r${r}`} x={M / 2 - 1} y={M + r * cell + cell / 2 + 3.5} textAnchor="middle" fontSize={small ? 8 : 10} fontWeight={600} style={{ fill: "var(--plate-label, #7b8594)" }}>
           {ROW_LETTERS[r]}
         </text>
       ))}
-      <rect x={M - 4} y={M - 4} width={cols * cell + 8} height={rows * cell + 8} rx={8} fill="none" stroke="currentColor" strokeOpacity={0.25} />
+
       {Array.from({ length: rows }, (_, r) =>
         Array.from({ length: cols }, (_, c) => {
           const id = wellId(r, c);
@@ -173,27 +211,35 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
                 : "";
           const isSel = selected?.has(id);
           const isEx = excluded.has(id);
+          const filled = fill !== "none";
           return (
             <g key={id} opacity={isEx ? 0.35 : 1}>
               <title>
                 {`${wellTitle(id, w, layout.concUnit)}${v0 !== undefined ? layout.purpose === "qpcr" ? ` · Ct ${v0 === null ? "Undetermined" : v0}` : ` · Value ${v0 === null ? "none" : v0}` : ""}${isEx ? " · excluded" : ""}`}
               </title>
-              <circle
-                cx={cx}
-                cy={cy}
-                r={cell * 0.42}
-                fill={fill}
-                style={fill.startsWith("#") ? ({ "--glow": fill } as React.CSSProperties) : undefined}
-                stroke="currentColor"
-                strokeOpacity={w?.role ? 0.8 : fill === "none" ? 0.3 : 0.15}
-                strokeWidth={w?.role ? 2 : 1}
-                strokeDasharray={w?.role ? "3 2" : undefined}
-              />
-              {isEx && (
-                <line x1={cx - cell * 0.3} y1={cy + cell * 0.3} x2={cx + cell * 0.3} y2={cy - cell * 0.3} stroke="currentColor" strokeWidth={1.5} />
+              {/* the recessed well */}
+              <circle cx={cx} cy={cy} r={rimR} fill="url(#plate-rim)" style={{ stroke: "var(--plate-edge, #cdd3da)" }} strokeWidth={0.6} />
+              {filled && (
+                <>
+                  <circle cx={cx} cy={cy + liqR * 0.04} r={liqR} fill={fill} />
+                  <circle cx={cx} cy={cy + liqR * 0.04} r={liqR} fill="url(#plate-liquid)" />
+                  {!small && <circle cx={cx} cy={cy + liqR * 0.04} r={liqR - 0.6} fill="none" stroke="#fff" strokeOpacity={0.35} strokeWidth={1} />}
+                  {!small && <ellipse cx={cx - liqR * 0.38} cy={cy - liqR * 0.42} rx={liqR * 0.26} ry={liqR * 0.13} transform={`rotate(-35 ${cx - liqR * 0.38} ${cy - liqR * 0.42})`} fill="#fff" fillOpacity={0.6} />}
+                </>
               )}
+              {w?.role && (
+                <circle cx={cx} cy={cy} r={rimR + 1.5} fill="none" style={{ stroke: ink }} strokeOpacity={0.75} strokeWidth={1.4} strokeDasharray="3 2" />
+              )}
+              {isEx && <line x1={cx - cell * 0.3} y1={cy + cell * 0.3} x2={cx + cell * 0.3} y2={cy - cell * 0.3} style={{ stroke: ink }} strokeWidth={1.5} />}
               {label && (
-                <text x={cx} y={cy + 3.5} textAnchor="middle" fontSize={layout.format === 384 ? 8 : layout.format === 96 ? 9.5 : 11} fill={fill === "none" ? "currentColor" : textOn(fill)}>
+                <text
+                  x={cx}
+                  y={cy + 3.5}
+                  textAnchor="middle"
+                  fontSize={layout.format === 384 ? 8 : layout.format === 96 ? 9.5 : 11}
+                  fontWeight={600}
+                  style={{ fill: filled ? textOn(fill) : ink }}
+                >
                   {label}
                 </text>
               )}
@@ -216,9 +262,10 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
         }),
       )}
       {legend.map((it) => (
-        <g key={it.label}>
-          <circle cx={it.x + 6} cy={it.y - 4} r={6} fill={it.color} />
-          <text x={it.x + 16} y={it.y} fontSize={11} fill="currentColor">
+        <g key={it.label} transform={`translate(0 ${legendTop - plateH - 22 + 10})`}>
+          <circle cx={it.x + 6} cy={it.y - 4} r={6.5} fill={it.color} />
+          <circle cx={it.x + 6} cy={it.y - 4} r={6.5} fill="url(#plate-liquid)" />
+          <text x={it.x + 17} y={it.y} fontSize={11} fill="currentColor">
             {it.label}
           </text>
         </g>

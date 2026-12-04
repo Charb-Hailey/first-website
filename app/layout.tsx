@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
-import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next, Geist } from "next/font/google";
+import { Atkinson_Hyperlegible_Mono, Atkinson_Hyperlegible_Next, Caveat, Geist, Lora, Nunito } from "next/font/google";
+import { APPEARANCE_SCRIPT } from "@/lib/appearance";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
 
@@ -40,6 +41,11 @@ const geist = Geist({
   subsets: ["latin"],
 });
 
+// Optional fonts from Customize: only downloaded when someone picks them.
+const lora = Lora({ variable: "--font-lora", display: "swap", subsets: ["latin"], preload: false });
+const nunito = Nunito({ variable: "--font-nunito", display: "swap", subsets: ["latin"], preload: false });
+const caveat = Caveat({ variable: "--font-caveat", display: "swap", subsets: ["latin"], preload: false });
+
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -49,8 +55,12 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${atkinson.variable} ${atkinsonMono.variable} ${geist.variable}`}
+      className={`${atkinson.variable} ${atkinsonMono.variable} ${geist.variable} ${lora.variable} ${nunito.variable} ${caveat.variable}`}
     >
+      <head>
+        {/* Applies saved Customize settings before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: APPEARANCE_SCRIPT }} />
+      </head>
       <body className="antialiased">
         <ThemeProvider
           attribute="class"

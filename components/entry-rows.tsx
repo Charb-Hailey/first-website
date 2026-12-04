@@ -15,7 +15,7 @@ export type EntryRow = {
 /** The notebook's entry list: date in the margin, title, a line of what was found. */
 export function EntryRows({ entries }: { entries: EntryRow[] }) {
   return (
-    <Illuminate className="rounded-xl">
+    <Illuminate className="surface rounded-xl">
       <ul className="border-t">
         {entries.map((entry) => {
           const updated = new Date(entry.updated_at);

@@ -12,11 +12,17 @@ async function requireUser() {
   return supabase;
 }
 
-export async function createPlate(entryId: string) {
+export async function createPlate(entryId: string): Promise<{ id?: string; error?: string }> {
   const supabase = await requireUser();
   // Row Level Security also checks that this entry belongs to the current user.
-  await supabase.from("entry_plates").insert({ entry_id: entryId, name: "Untitled plate", layout: DEFAULT_LAYOUT });
+  const { data, error } = await supabase
+    .from("entry_plates")
+    .insert({ entry_id: entryId, name: "Untitled plate", layout: DEFAULT_LAYOUT })
+    .select("id")
+    .single();
+  if (error) return { error: error.message };
   revalidatePath(`/notebook/${entryId}`);
+  return { id: data.id };
 }
 
 export async function savePlate(

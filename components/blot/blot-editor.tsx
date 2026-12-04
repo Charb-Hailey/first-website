@@ -4,6 +4,7 @@ import { deleteBlot, saveBlot } from "@/app/notebook/blot-actions";
 import { BlotImages } from "@/components/blot/blot-images";
 import { BlotPlanEditor } from "@/components/blot/blot-plan";
 import { BlotQuantPanel } from "@/components/blot/blot-quant";
+import { BlotSchematic } from "@/components/blot/blot-schematic";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import type { Blot, BlotData } from "@/lib/blots";
@@ -88,7 +89,12 @@ export function BlotEditor({ blot }: { blot: Blot }) {
 
       <Tabs tab={tab} setTab={setTab} counts={{ images: data.images.length }} />
 
-      {tab === "plan" && <BlotPlanEditor plan={data.plan} onChange={(plan) => update({ ...data, plan })} />}
+      {tab === "plan" && (
+        <>
+          <BlotSchematic plan={data.plan} name={name} />
+          <BlotPlanEditor plan={data.plan} onChange={(plan) => update({ ...data, plan })} />
+        </>
+      )}
       {tab === "images" && (
         <BlotImages
           blotId={blot.id}
@@ -117,7 +123,12 @@ export function BlotView({ blot }: { blot: Blot }) {
     <section className="flex flex-col gap-4 glass rounded-xl border bg-card p-4 sm:p-6">
       <h3 className="font-semibold">{blot.name}</h3>
       <Tabs tab={tab} setTab={setTab} counts={{ images: blot.data.images.length }} />
-      {tab === "plan" && <BlotPlanEditor plan={blot.data.plan} />}
+      {tab === "plan" && (
+        <>
+          <BlotSchematic plan={blot.data.plan} name={blot.name} />
+          <BlotPlanEditor plan={blot.data.plan} />
+        </>
+      )}
       {tab === "images" && <BlotImages blotId={blot.id} blotName={blot.name} images={blot.data.images} plan={blot.data.plan} />}
       {tab === "quant" && <BlotQuantPanel data={blot.data} name={blot.name} />}
     </section>

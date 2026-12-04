@@ -1,6 +1,7 @@
 "use client";
 
 import { createDatasetFrom } from "@/app/notebook/dataset-actions";
+import { usePlaceAfterMe } from "@/components/entry/entry-canvas";
 import { DatasetChart } from "@/components/dataset-chart";
 import { ReadoutPaste, selectClass, Step } from "@/components/plate-readout";
 import { Button } from "@/components/ui/button";
@@ -30,6 +31,7 @@ export function DosePanel({
   const [copied, setCopied] = useState(false);
   const [pending, start] = useTransition();
   const [msg, setMsg] = useState("");
+  const placeAfterMe = usePlaceAfterMe();
   const measured = Object.keys(layout.values).length;
   const hasBlanks = Object.values(layout.wells).some((w) => w.role === "blank");
   const hasPos = Object.values(layout.wells).some((w) => w.role === "pos");
@@ -58,7 +60,8 @@ export function DosePanel({
     if (!entryId || !a.data) return;
     start(async () => {
       const res = await createDatasetFrom(entryId, { name: `${plateName} dose-response`, data: a.data, chart });
-      setMsg(res.error ? `Couldn't make the graph: ${res.error}` : "Added below in Data & figures ↓");
+      if (res.id) placeAfterMe?.(`dataset:${res.id}`);
+      setMsg(res.error ? `Couldn't make the graph: ${res.error}` : "Added right below ↓");
     });
   }
 
@@ -204,7 +207,7 @@ export function DosePanel({
                   {pending ? "Making…" : "Make graph"}
                 </Button>
                 <span className="text-xs text-foreground/60">
-                  {msg || "Adds an editable graph with these curves to Data & figures, where you can restyle it and read unknowns off the curve."}
+                  {msg || "Adds an editable graph with these curves right below, where you can restyle it and read unknowns off the curve."}
                 </span>
               </div>
             )}

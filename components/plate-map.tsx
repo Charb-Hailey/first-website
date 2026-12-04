@@ -33,6 +33,7 @@ import {
   type WellRole,
 } from "@/lib/plates";
 import { QpcrPanel } from "@/components/qpcr-panel";
+import { DosePanel } from "@/components/dose-panel";
 import { forwardRef, useMemo, useRef, useState, useTransition } from "react";
 
 const selectClass =
@@ -161,8 +162,12 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
               ? v0 === undefined
                 ? ""
                 : v0 === null
-                  ? "Und"
-                  : v0.toFixed(layout.format === 384 ? 0 : 1)
+                  ? layout.purpose === "qpcr"
+                    ? "Und"
+                    : "–"
+                  : layout.purpose === "qpcr"
+                    ? v0.toFixed(layout.format === 384 ? 0 : 1)
+                    : String(Number(v0.toPrecision(layout.format === 384 ? 2 : 3)))
               : maxChars
                 ? wellLabel(w, layout, maxChars)
                 : "";
@@ -171,7 +176,7 @@ const PlateSvg = forwardRef<SVGSVGElement, PlateSvgProps>(function PlateSvg(
           return (
             <g key={id} opacity={isEx ? 0.35 : 1}>
               <title>
-                {`${wellTitle(id, w, layout.concUnit)}${v0 !== undefined ? ` · Ct ${v0 === null ? "Undetermined" : v0}` : ""}${isEx ? " · excluded" : ""}`}
+                {`${wellTitle(id, w, layout.concUnit)}${v0 !== undefined ? layout.purpose === "qpcr" ? ` · Ct ${v0 === null ? "Undetermined" : v0}` : ` · Value ${v0 === null ? "none" : v0}` : ""}${isEx ? " · excluded" : ""}`}
               </title>
               <circle
                 cx={cx}
@@ -609,7 +614,7 @@ export function PlateEditor({ plate }: { plate: Plate }) {
                   onClick={() => setShow(m)}
                   className={`rounded-md border px-2 py-0.5 ${show === m ? "bg-foreground text-background" : "hover:bg-accent"}`}
                 >
-                  {m === "labels" ? "Labels" : "Ct values"}
+                  {m === "labels" ? "Labels" : layout.purpose === "qpcr" ? "Ct values" : "Values"}
                 </button>
               ))}
             </div>
@@ -762,6 +767,10 @@ export function PlateEditor({ plate }: { plate: Plate }) {
         </div>
       </div>
 
+      {layout.purpose === "dose" && (
+        <DosePanel layout={layout} onChange={change} entryId={plate.entry_id} plateName={name} />
+      )}
+
       {layout.purpose === "qpcr" && (
         <QpcrPanel
           layout={layout}
@@ -825,6 +834,7 @@ export function PlateView({ plate }: { plate: Plate }) {
       </div>
       <GroupTable layout={layout} />
       {layout.purpose === "qpcr" && <QpcrPanel layout={layout} plateName={plate.name} />}
+      {layout.purpose === "dose" && <DosePanel layout={layout} plateName={plate.name} />}
       <div className="flex flex-wrap gap-3">
         <Button type="button" size="sm" variant="outline" onClick={() => svgRef.current && download(plate.name, "svg", "image/svg+xml", svgString(svgRef.current))}>
           Download image (SVG)

@@ -3,24 +3,10 @@
 import { createDatasetFrom } from "@/app/notebook/dataset-actions";
 import { Button } from "@/components/ui/button";
 import { DEFAULT_CHART, formatNum } from "@/lib/datasets";
-import { wellRanges, type PlateLayout, type QpcrSettings } from "@/lib/plates";
-import { analyzeQpcr, parseCtPaste, qpcrSentence, type CtImport, type TargetResult } from "@/lib/qpcr";
+import { Step, ReadoutPaste, selectClass } from "@/components/plate-readout";
+import type { PlateLayout, QpcrSettings } from "@/lib/plates";
+import { analyzeQpcr, qpcrSentence, type TargetResult } from "@/lib/qpcr";
 import { useMemo, useState, useTransition } from "react";
-
-const selectClass =
-  "h-9 w-full min-w-0 rounded-md border border-input bg-transparent px-2 text-sm shadow-sm focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring";
-
-function Step({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col gap-2">
-      <h4 className="flex items-center gap-2 font-medium">
-        <span className="flex h-5 w-5 items-center justify-center rounded-full bg-foreground/10 text-xs">{n}</span>
-        {title}
-      </h4>
-      <div className="flex flex-col gap-2 pl-7">{children}</div>
-    </div>
-  );
-}
 
 function ResultTable({
   result,
@@ -122,9 +108,6 @@ export function QpcrPanel({
 }) {
   const readOnly = !onChange;
   const analysis = useMemo(() => analyzeQpcr(layout), [layout]);
-  const [paste, setPaste] = useState("");
-  const [preview, setPreview] = useState<CtImport | string | null>(null);
-  const [useLabels, setUseLabels] = useState(true);
   const [copied, setCopied] = useState(false);
   const q = layout.qpcr;
   const measured = Object.keys(layout.values).length;
@@ -132,16 +115,6 @@ export function QpcrPanel({
 
   function setQ(patch: Partial<QpcrSettings>) {
     onChange?.({ ...layout, qpcr: { ...q, ...patch } });
-  }
-
-  function applyImport(imp: CtImport) {
-    const wells = { ...layout.wells };
-    if (imp.hasLabels && useLabels) {
-      for (const [id, lab] of Object.entries(imp.labels)) wells[id] = { ...(wells[id] ?? {}), ...lab };
-    }
-    onChange?.({ ...layout, wells, values: { ...layout.values, ...imp.values } });
-    setPaste("");
-    setPreview(null);
   }
 
   function toggleExclude(id: string) {
@@ -158,66 +131,13 @@ export function QpcrPanel({
 
       {!readOnly && (
         <Step n={1} title="Ct values">
-          <p className="text-xs text-foreground/50">
-            {measured
-              ? `${measured} wells have Ct values. Paste again to replace some or all of them.`
-              : "Copy from your qPCR software's results export (with a Well and Ct/Cq column), or a plate-shaped grid of Ct values, and paste here."}
-          </p>
-          <textarea
-            value={paste}
-            onChange={(e) => {
-              setPaste(e.target.value);
-              setPreview(null);
-            }}
-            rows={4}
+          <ReadoutPaste
+            layout={layout}
+            onChange={onChange}
+            what="Ct"
+            hint="Copy from your qPCR software's results export (with a Well and Ct/Cq column), or a plate-shaped grid of Ct values, and paste here."
             placeholder={"Well\tCt\nA1\t18.21\nA2\t18.35\n…"}
-            className="w-full rounded-md border border-input bg-transparent px-2 py-1.5 font-mono text-xs"
-            aria-label="Paste Ct values"
           />
-          <div className="flex flex-wrap items-center gap-2">
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              disabled={!paste.trim()}
-              onClick={() => setPreview(parseCtPaste(paste, layout.format))}
-            >
-              Read Ct values
-            </Button>
-            {measured > 0 && (
-              <Button
-                type="button"
-                size="sm"
-                variant="ghost"
-                onClick={() => {
-                  if (confirm("Remove all Ct values from this plate?")) onChange?.({ ...layout, values: {}, excluded: [] });
-                }}
-              >
-                Clear Ct values
-              </Button>
-            )}
-          </div>
-          {typeof preview === "string" && <p className="text-xs text-destructive">{preview}</p>}
-          {preview && typeof preview === "object" && (
-            <div className="flex flex-col gap-2 rounded-md bg-foreground/5 p-2 text-xs">
-              <p>
-                Found Ct values for <b>{preview.found}</b> wells ({wellRanges(Object.keys(preview.values))})
-                {preview.undetermined ? `, ${preview.undetermined} undetermined` : ""}.
-                {preview.skipped ? ` ${preview.skipped} wells are outside this ${layout.format}-well plate and were skipped.` : ""}
-              </p>
-              {preview.hasLabels && (
-                <label className="flex items-center gap-2">
-                  <input type="checkbox" checked={useLabels} onChange={(e) => setUseLabels(e.target.checked)} />
-                  Also fill in sample and target names from the export
-                </label>
-              )}
-              <div>
-                <Button type="button" size="sm" onClick={() => applyImport(preview)}>
-                  Put them on the plate
-                </Button>
-              </div>
-            </div>
-          )}
         </Step>
       )}
 

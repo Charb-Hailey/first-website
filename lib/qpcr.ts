@@ -39,7 +39,7 @@ function cellValue(raw: string): number | null | undefined {
  *  (a) a list/export with a well column (A1 or A01) and a Ct/Cq column — e.g. QuantStudio, CFX, LightCycler exports, or
  *  (b) a plate-shaped grid (8×12 for 96-well), optionally with row letters and column numbers.
  */
-export function parseCtPaste(text: string, format: PlateFormat): CtImport | string {
+export function parseCtPaste(text: string, format: PlateFormat, what = "Ct"): CtImport | string {
   const { rows, cols } = plateDims(format);
   const lines = text
     .replace(/\r/g, "")
@@ -47,7 +47,7 @@ export function parseCtPaste(text: string, format: PlateFormat): CtImport | stri
     .filter((l) => l.trim() !== "")
     .slice(0, 5000)
     .map((l) => (l.includes("\t") ? l.split("\t") : l.split(/,|;/)).map((c) => c.trim().replace(/^"|"$/g, "")));
-  if (!lines.length) return "Nothing to read. Paste your Ct values first.";
+  if (!lines.length) return `Nothing to read. Paste your ${what} values first.`;
 
   const out: CtImport = { values: {}, labels: {}, found: 0, undetermined: 0, skipped: 0, hasLabels: false };
   const put = (id: string | null, v: number | null | undefined) => {
@@ -74,15 +74,22 @@ export function parseCtPaste(text: string, format: PlateFormat): CtImport | stri
     const header = headerIdx >= 0 ? lines[headerIdx].map((h) => h.toLowerCase()) : [];
     let ctCol = header.findIndex((h) => /^(c[tq]|ct value|cq value|crt|c[tт])$/.test(h));
     if (ctCol < 0) ctCol = header.findIndex((h) => /^c[tq]\b/.test(h) && !/mean|sd|std|threshold|conf/.test(h));
+    // Plate-reader style value columns (absorbance, luminescence, fluorescence…).
+    if (ctCol < 0)
+      ctCol = header.findIndex(
+        (h, i) => i !== wellCol && /^(value|values|result|reading|signal|abs(orbance)?\b.*|od\s?\d*.*|a\d{3}.*|rlu|lum(inescence)?.*|fluor(escence)?.*|raw data.*)$/.test(h),
+      );
     if (ctCol < 0) {
       // No header: first column after the well column that is mostly numbers / "Undetermined".
-      for (let c = 0; c < width && ctCol < 0; c++) {
-        if (c === wellCol) continue;
+      for (let c = wellCol + 1; c < width && ctCol < 0; c++) {
         const ok = lines.filter((l) => cellValue(l[c] ?? "") !== undefined).length;
         if (ok >= lines.length * 0.5) ctCol = c;
       }
     }
-    if (ctCol < 0) return "Found well names but no Ct/Cq column. Make sure a column is named \"Ct\" or \"Cq\".";
+    if (ctCol < 0)
+      return what === "Ct"
+        ? "Found well names but no Ct/Cq column. Make sure a column is named \"Ct\" or \"Cq\"."
+        : "Found well names but no column of values next to them.";
     const sampleCol = header.findIndex((h) => /^sample( name)?$/.test(h));
     const targetCol = header.findIndex((h) => /^(target( name)?|gene( name)?|detector( name)?|primer)$/.test(h));
     out.hasLabels = sampleCol >= 0 || targetCol >= 0;
@@ -97,28 +104,34 @@ export function parseCtPaste(text: string, format: PlateFormat): CtImport | stri
         out.labels[id] = lab;
       }
     }
-    return out.found ? out : "Couldn't find any Ct values next to the well names.";
+    return out.found ? out : `Couldn't find any ${what} values next to the well names.`;
   }
 
-  // (b) plate grid.
-  let grid = lines;
-  const head = (grid[0] ?? []).filter((c) => c !== "");
-  if (head.length >= 2 && head.every((c, i) => c === String(i + 1))) {
-    grid = grid.slice(1); // header row of column numbers
-  }
-  grid.forEach((line, i) => {
-    let cells = line;
-    let r = i;
-    if (/^[A-Pa-p]$/.test(cells[0] ?? "")) {
-      r = ROW_LETTERS.indexOf(cells[0].toUpperCase());
-      cells = cells.slice(1);
+  // (b) plate grid. Plate-reader exports often have extra lines above or below the grid,
+  // so when rows are labeled A, B, C… only those rows are used (and only the first block).
+  const lettered = lines.filter((l) => /^[A-Pa-p]$/.test(l[0] ?? ""));
+  if (lettered.length) {
+    const seen = new Set<string>();
+    for (const line of lettered) {
+      const letter = line[0].toUpperCase();
+      if (seen.has(letter)) break; // a second plate / wavelength starts here
+      seen.add(letter);
+      const r = ROW_LETTERS.indexOf(letter);
+      line.slice(1).forEach((cell, c) => {
+        if (c < 24) put(wellId(r, c), cellValue(cell));
+      });
     }
-    cells.forEach((cell, c) => {
-      if (r >= ROW_LETTERS.length || c >= 24) return;
-      put(wellId(r, c), cellValue(cell));
+  } else {
+    let grid = lines;
+    const head = (grid[0] ?? []).filter((c) => c !== "");
+    if (head.length >= 2 && head.every((c, i) => c === String(i + 1))) grid = grid.slice(1); // column numbers
+    grid.forEach((line, r) => {
+      line.forEach((cell, c) => {
+        if (r < ROW_LETTERS.length && c < 24) put(wellId(r, c), cellValue(cell));
+      });
     });
-  });
-  if (!out.found) return "Couldn't read any Ct values. Paste a plate-shaped grid, or a list with well names and Ct values.";
+  }
+  if (!out.found) return `Couldn't read any ${what} values. Paste a plate-shaped grid, or a list with well names and values.`;
   return out;
 }
 

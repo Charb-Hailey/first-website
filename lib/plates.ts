@@ -71,6 +71,15 @@ export type QpcrSettings = {
   maxSpread: number; // flag technical replicates whose Ct range is larger than this
 };
 
+export type DoseSettings = {
+  subtractBlank: boolean; // subtract the mean of Blank wells first
+  normalize: "raw" | "percent"; // percent: vehicle / negative control = 100%
+  zeroRef: "blank" | "pos"; // what counts as 0% when normalizing
+  seriesBy: "sample" | "sampleTreatment"; // one curve per…
+};
+
+export const DEFAULT_DOSE: DoseSettings = { subtractBlank: true, normalize: "percent", zeroRef: "blank", seriesBy: "sample" };
+
 export type PlateLayout = {
   format: PlateFormat;
   purpose: PlatePurpose;
@@ -80,6 +89,7 @@ export type PlateLayout = {
   values: Record<string, number | null>; // measured readout (Ct); null = undetermined / no signal
   excluded: string[]; // wells left out of analysis
   qpcr: QpcrSettings;
+  dose: DoseSettings;
 };
 
 export const DEFAULT_QPCR: QpcrSettings = { refTargets: [], groupBy: "sample", control: "", maxSpread: 0.5 };
@@ -95,6 +105,7 @@ export const DEFAULT_LAYOUT: PlateLayout = {
   values: {},
   excluded: [],
   qpcr: DEFAULT_QPCR,
+  dose: DEFAULT_DOSE,
 };
 
 export const FIELD_LABEL: Record<WellField, string> = {
@@ -170,7 +181,14 @@ export function normalizeLayout(input: unknown): PlateLayout {
     control: text(q.control),
     maxSpread: typeof q.maxSpread === "number" && q.maxSpread > 0 && q.maxSpread <= 10 ? q.maxSpread : 0.5,
   };
-  return { format, purpose, concUnit: text(l.concUnit, 20), colorBy, wells, values, excluded, qpcr };
+  const dz = (l.dose && typeof l.dose === "object" ? l.dose : {}) as Record<string, unknown>;
+  const dose: DoseSettings = {
+    subtractBlank: dz.subtractBlank !== false,
+    normalize: dz.normalize === "raw" ? "raw" : "percent",
+    zeroRef: dz.zeroRef === "pos" ? "pos" : "blank",
+    seriesBy: dz.seriesBy === "sampleTreatment" ? "sampleTreatment" : "sample",
+  };
+  return { format, purpose, concUnit: text(l.concUnit, 20), colorBy, wells, values, excluded, qpcr, dose };
 }
 
 export function isEmptyWell(w: Well | undefined) {

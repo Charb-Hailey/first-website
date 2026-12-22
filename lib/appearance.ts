@@ -18,7 +18,8 @@ export type BackgroundId =
   | "gel"
   | "grid"
   | "image";
-export type FontId = "atkinson" | "geist" | "system" | "serif" | "rounded" | "mono" | "hand";
+/** "atkinson" is the stored id for "whatever the look uses"; "hyper" is Atkinson chosen on purpose. */
+export type FontId = "atkinson" | "hyper" | "geist" | "system" | "serif" | "rounded" | "mono" | "hand";
 
 export type Appearance = {
   background: BackgroundId;
@@ -35,7 +36,7 @@ export type Appearance = {
   scale: number;
   /** Card opacity over a background, 0.6–1. */
   cardAlpha: number;
-  /** Settings version: 2 raised the default card opacity. */
+  /** Settings version: 3 came with the Journal look, and starts everyone on its plain page. */
   v: number;
   /** Corner radius in rem. */
   radius: number;
@@ -51,7 +52,7 @@ export const DEFAULT_APPEARANCE: Appearance = {
   scale: 1,
   cardAlpha: 0.94,
   radius: 0.5,
-  v: 2,
+  v: 3,
 };
 
 export const STORAGE_KEY = "lab-notebook-appearance";
@@ -75,7 +76,8 @@ export const BACKGROUNDS: { id: BackgroundId; label: string; hint: string; light
 ];
 
 export const FONTS: { id: FontId; label: string; css: string }[] = [
-  { id: "atkinson", label: "Atkinson Hyperlegible", css: "var(--font-atkinson)" },
+  { id: "atkinson", label: "The look's own font", css: "var(--font-ui)" },
+  { id: "hyper", label: "Atkinson Hyperlegible", css: "var(--font-atkinson)" },
   { id: "geist", label: "Geist", css: "var(--font-geist)" },
   { id: "system", label: "System", css: "ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif" },
   { id: "serif", label: "Serif (Lora)", css: "var(--font-lora), ui-serif, Georgia, serif" },
@@ -98,7 +100,9 @@ const clamp = (v: unknown, lo: number, hi: number, d: number) =>
   typeof v === "number" && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d;
 
 export function normalizeAppearance(input: unknown): Appearance {
-  const r = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  const saved = (input && typeof input === "object" ? input : {}) as Record<string, unknown>;
+  // Settings from before the Journal look: keep the text size and uploaded picture, start fresh on the rest.
+  const r: Record<string, unknown> = saved.v === 3 ? saved : { scale: saved.scale, image: saved.image };
   const d = DEFAULT_APPEARANCE;
   return {
     background: BACKGROUNDS.some((b) => b.id === r.background) ? (r.background as BackgroundId) : d.background,
@@ -108,10 +112,9 @@ export function normalizeAppearance(input: unknown): Appearance {
     accent: r.accent === -1 ? -1 : clamp(r.accent, 0, 360, d.accent),
     font: FONTS.some((f) => f.id === r.font) ? (r.font as FontId) : d.font,
     scale: clamp(r.scale, 0.85, 1.3, d.scale),
-    // Older saved settings had see-through cards by default: start them at the new default.
-    cardAlpha: r.v === 2 ? clamp(r.cardAlpha, 0.6, 1, d.cardAlpha) : d.cardAlpha,
+    cardAlpha: clamp(r.cardAlpha, 0.6, 1, d.cardAlpha),
     radius: clamp(r.radius, 0, 1.25, d.radius),
-    v: 2,
+    v: 3,
   };
 }
 
@@ -139,7 +142,9 @@ export function applyAppearance(a: Appearance) {
   const el = document.documentElement;
   const font = FONTS.find((f) => f.id === a.font);
   el.style.setProperty("--font-scale", String(a.scale));
-  el.style.setProperty("--radius", `${a.radius}rem`);
+  // 0.5 is "the look's own corners".
+  if (a.radius === DEFAULT_APPEARANCE.radius) el.style.removeProperty("--radius");
+  else el.style.setProperty("--radius", `${a.radius}rem`);
   el.style.setProperty("--card-alpha", String(a.cardAlpha));
   if (a.font !== "atkinson" && font) el.style.setProperty("--font-ui", font.css);
   else el.style.removeProperty("--font-ui");
@@ -156,4 +161,4 @@ export function applyAppearance(a: Appearance) {
  */
 export const APPEARANCE_SCRIPT = `(function(){try{var a=JSON.parse(localStorage.getItem(${JSON.stringify(STORAGE_KEY)})||"{}"),e=document.documentElement,s=e.style,f=${JSON.stringify(
   Object.fromEntries(FONTS.map((f) => [f.id, f.css])),
-)};if(typeof a.scale=="number")s.setProperty("--font-scale",Math.min(1.3,Math.max(.85,a.scale)));if(typeof a.radius=="number")s.setProperty("--radius",a.radius+"rem");if(a.v===2&&typeof a.cardAlpha=="number")s.setProperty("--card-alpha",Math.max(.6,a.cardAlpha));if(a.font&&a.font!=="atkinson"&&f[a.font])s.setProperty("--font-ui",f[a.font]);if(typeof a.accent=="number"&&a.accent>=0){s.setProperty("--accent-hue",a.accent);e.setAttribute("data-accent","")}e.dataset.bg=a.background||"plain";e.dataset.font=a.font||"atkinson"}catch(_){}})()`;
+)};if(a.v!==3)a={scale:a.scale};if(typeof a.scale=="number")s.setProperty("--font-scale",Math.min(1.3,Math.max(.85,a.scale)));if(typeof a.radius=="number"&&a.radius!==.5)s.setProperty("--radius",a.radius+"rem");if(typeof a.cardAlpha=="number")s.setProperty("--card-alpha",Math.max(.6,a.cardAlpha));if(a.font&&a.font!=="atkinson"&&f[a.font])s.setProperty("--font-ui",f[a.font]);if(typeof a.accent=="number"&&a.accent>=0){s.setProperty("--accent-hue",a.accent);e.setAttribute("data-accent","")}e.dataset.bg=a.background||"plain";e.dataset.font=a.font||"atkinson"}catch(_){}})()`;

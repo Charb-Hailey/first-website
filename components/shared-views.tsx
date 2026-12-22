@@ -29,7 +29,7 @@ function Block({ label, text }: { label: string; text: string }) {
   return (
     <div className="flex flex-col gap-1">
       <h2 className="text-base font-semibold">{label}</h2>
-      <p className="whitespace-pre-wrap text-sm leading-relaxed">{text}</p>
+      <p className="prose-face whitespace-pre-wrap text-sm leading-relaxed">{text}</p>
     </div>
   );
 }

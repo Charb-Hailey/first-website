@@ -218,7 +218,7 @@ export function EntryCanvas({
   const hiddenSections = blocks.filter((b) => b.hidden).map((b) => b.key as SectionKey);
 
   return (
-    <div className="flex flex-col gap-5 lg:mx-[calc(50%-min(50vw-1.5rem,39rem))]">
+    <div className="flex flex-col gap-5 lg:mx-[calc(50%-min(50vw-1.5rem,39rem))] journal:lg:mx-0">
       {/* Title, sharing and save status */}
       <div className="flex flex-col gap-3">
         <input
@@ -228,7 +228,7 @@ export function EntryCanvas({
           placeholder="Untitled entry"
           maxLength={200}
           aria-label="Entry title"
-          className="w-full bg-transparent text-3xl font-extrabold tracking-[-0.02em] outline-none placeholder:text-muted-foreground/50 focus-visible:underline focus-visible:decoration-foreground/20 sm:text-4xl"
+          className="w-full bg-transparent text-3xl font-extrabold tracking-[-0.02em] outline-none placeholder:text-muted-foreground/50 focus-visible:underline focus-visible:decoration-foreground/20 sm:text-4xl prose-face journal:font-semibold sm:journal:text-5xl"
         />
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground">
           {meta}
@@ -267,7 +267,7 @@ export function EntryCanvas({
       </div>
 
       {/* Blocks */}
-      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12" onDragOver={(e) => drag && e.preventDefault()} onDrop={onDrop}>
+      <div className="grid grid-cols-1 items-start gap-5 lg:grid-cols-12 journal:gap-x-10 journal:gap-y-8" onDragOver={(e) => drag && e.preventDefault()} onDrop={onDrop}>
         {visible.map((b, i) => {
           const isDropTarget = drop?.key === b.key && drag !== b.key;
           return (
@@ -518,7 +518,7 @@ function BlockBody({
           minRows={s.rows}
           placeholder={s.placeholder}
           aria-label={SECTION_LABEL[k]}
-          className="border-transparent bg-transparent px-0 shadow-none focus-visible:ring-0"
+          className="prose-face border-transparent bg-transparent px-0 shadow-none focus-visible:ring-0"
         />
       </section>
     );
@@ -532,7 +532,7 @@ function BlockBody({
           minRows={2}
           placeholder="Write a note or a comment about the data beside it…"
           aria-label="Text box"
-          className="border-transparent bg-transparent px-1 py-0.5 shadow-none focus-visible:ring-0"
+          className="prose-face border-transparent bg-transparent px-1 py-0.5 shadow-none focus-visible:ring-0"
         />
       </div>
     );

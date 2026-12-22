@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import plugin from "tailwindcss/plugin";
 
 export default {
   darkMode: ["class"],
@@ -61,6 +62,7 @@ export default {
         },
       },
       fontFamily: {
+        serif: ["var(--font-head)", "Georgia", "serif"],
         sans: ["var(--font-ui)", "ui-sans-serif", "system-ui", "sans-serif"],
         data: ["var(--font-atkinson-mono)", "ui-monospace", "monospace"],
       },
@@ -71,5 +73,9 @@ export default {
       },
     },
   },
-  plugins: [require("tailwindcss-animate")],
+  plugins: [
+    require("tailwindcss-animate"),
+    // "journal:" applies only in the Journal look (the default).
+    plugin(({ addVariant }) => addVariant("journal", ".journal &")),
+  ],
 } satisfies Config;

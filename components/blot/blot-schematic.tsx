@@ -54,7 +54,8 @@ export function BlotSchematic({ plan, name }: { plan: BlotPlan; name: string }) 
     const groupH = groups.length ? 26 : 0;
     const top = labelH + groupH + 8;
     const longestTarget = Math.max(...strips.map((s) => s.target.length + (s.kda ? 8 : 0)), 6);
-    const width = LEFT + lanes.length * LANE_W + 14 + longestTarget * 6.6 + 8;
+    // At least wide enough for the caption under the strips.
+    const width = Math.max(LEFT + lanes.length * LANE_W + 14 + longestTarget * 6.6 + 8, LEFT + 340);
     const loads = lanes.map((l) => (l.ladder ? 0 : (l.load ?? plan.loadUg) || 0));
     const maxLoad = Math.max(...loads, 1);
     const height = top + strips.length * (STRIP_H + STRIP_GAP) + 22;

@@ -14,6 +14,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
 
 const LOOKS = [
+  { value: "journal", label: "Journal", hint: "Black ink on white, like a printed paper" },
   { value: "dark", label: "Dark field", hint: "Fluorescence on black" },
   { value: "light", label: "Brightfield", hint: "Light background, stain colors" },
   { value: "classic", label: "Classic", hint: "The original look" },

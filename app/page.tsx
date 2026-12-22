@@ -1,3 +1,5 @@
+import { JournalHome } from "@/components/journal-home";
+import { NotJournal } from "@/components/not-journal";
 import { SpecimenCanvas, SpecimenControls, SpecimenProvider } from "@/components/specimen";
 import { HomeFeatures } from "@/components/home-features";
 import { SiteFooter } from "@/components/site-footer";
@@ -61,7 +63,9 @@ export default function Home() {
       <Suspense fallback={<Hero signedIn={false} spotlight={null} />}>
         <VisitorHero />
       </Suspense>
-      <HomeFeatures />
+      <div className="journal:hidden">
+        <HomeFeatures />
+      </div>
       <SiteFooter />
     </div>
   );
@@ -72,10 +76,14 @@ function Hero({ signedIn, spotlight }: { signedIn: boolean; spotlight: Spotlight
   // The section is taller than the screen: the first stretch of scrolling racks focus down
   // through the specimen while it stays pinned, and the text (on the near plane) defocuses with it.
   return (
+    <>
+    <JournalHome signedIn={signedIn} spotlight={spotlight} />
     <SpecimenProvider hasImage={!!spotlight}>
-      <section data-specimen-scroll className={cn("relative h-[175svh] bg-background text-foreground", spotlight && "dark")}>
+      <section data-specimen-scroll className={cn("journal:hidden relative h-[175svh] bg-background text-foreground", spotlight && "dark")}>
         <div className="sticky top-0 h-[100svh] min-h-[600px] overflow-hidden">
-          <SpecimenCanvas imageUrl={spotlight?.url} className="absolute inset-0 h-full w-full touch-pan-y" />
+          <NotJournal>
+            <SpecimenCanvas imageUrl={spotlight?.url} className="absolute inset-0 h-full w-full touch-pan-y" />
+          </NotJournal>
           <div aria-hidden="true" className="hero-scrim pointer-events-none absolute inset-0" />
           <SiteNav overlay />
 
@@ -110,7 +118,9 @@ function Hero({ signedIn, spotlight }: { signedIn: boolean; spotlight: Spotlight
                   </p>
                 ) : (
                   <>
-                    <SpecimenControls className="hidden sm:block" />
+                    <NotJournal>
+                      <SpecimenControls className="hidden sm:block" />
+                    </NotJournal>
                     <p className="max-w-[34ch] text-xs leading-relaxed text-muted-foreground md:text-right">
                       <span className="hidden dark:inline">
                         Simulated cells. Run the cursor across them to bleach the signal and watch it diffuse back; scroll
@@ -126,5 +136,6 @@ function Hero({ signedIn, spotlight }: { signedIn: boolean; spotlight: Spotlight
         </div>
       </section>
     </SpecimenProvider>
+    </>
   );
 }

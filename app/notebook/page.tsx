@@ -4,7 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { EntryRows } from "@/components/entry-rows";
+import { EntryFrontPage, FRONT_PAGE_COUNT } from "@/components/entry-front-page";
+import { entryFigures } from "@/lib/entry-figures";
 
 async function EntryList() {
   const supabase = await createClient();
@@ -39,9 +40,11 @@ async function EntryList() {
     );
   }
 
-  return (
-    <EntryRows entries={entries} />
+  const figures = await entryFigures(
+    supabase,
+    entries.slice(0, FRONT_PAGE_COUNT).map((e) => e.id),
   );
+  return <EntryFrontPage entries={entries} figures={figures} />;
 }
 
 export default function NotebookPage() {

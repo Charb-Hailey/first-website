@@ -17,6 +17,7 @@ import { useTheme } from "next-themes";
 import { useEffect, useRef, useState } from "react";
 
 const LOOKS = [
+  { value: "journal", label: "Journal" },
   { value: "dark", label: "Dark field" },
   { value: "light", label: "Brightfield" },
   { value: "classic", label: "Classic" },
@@ -123,7 +124,7 @@ function AppearancePanel({ onClose }: { onClose: () => void }) {
         <div className="flex flex-col gap-7 text-sm">
           <div className={section}>
             <h3 className={heading}>Look</h3>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2">
               {LOOKS.map((l) => (
                 <button
                   key={l.value}
@@ -248,7 +249,7 @@ function AppearancePanel({ onClose }: { onClose: () => void }) {
 
           <div className={section}>
             <h3 className={heading}>Shape</h3>
-            <Slider label="Corner roundness" value={a.radius} min={0} max={1.25} step={0.125} show={a.radius === 0 ? "square" : `${a.radius} rem`} onChange={(radius) => set({ radius })} />
+            <Slider label="Corner roundness" value={a.radius} min={0} max={1.25} step={0.125} show={a.radius === 0.5 ? "look's own" : a.radius === 0 ? "square" : `${a.radius} rem`} onChange={(radius) => set({ radius })} />
           </div>
 
           <div className="flex items-center justify-between border-t pt-4">

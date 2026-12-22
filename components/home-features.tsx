@@ -4,7 +4,7 @@ import { cn } from "@/lib/utils";
 export type Glyph =
   "entry" | "graph" | "fit" | "plate" | "qpcr" | "blot" | "merge" | "plan";
 
-const FEATURES: { glyph: Glyph; name: string; text: string; color: string }[] =
+export const FEATURES: { glyph: Glyph; name: string; text: string; color: string }[] =
   [
     {
       glyph: "entry",

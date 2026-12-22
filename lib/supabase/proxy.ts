@@ -54,7 +54,9 @@ export async function updateSession(request: NextRequest) {
     !request.nextUrl.pathname.startsWith("/auth") &&
     // Calendar subscribe feeds are fetched by Google/Apple Calendar, which can't log in.
     // Access is controlled by the secret token in the URL instead.
-    !request.nextUrl.pathname.startsWith("/calendar/feed/")
+    !request.nextUrl.pathname.startsWith("/calendar/feed/") &&
+    // The daily check-in is run by Vercel, which has no login. It returns no data.
+    request.nextUrl.pathname !== "/api/check-in"
   ) {
     // no user, potentially respond by redirecting the user to the login page
     const url = request.nextUrl.clone();
